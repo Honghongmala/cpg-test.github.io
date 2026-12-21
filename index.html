@@ -3,28 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="중부경(ChungPuGyeong, CPG) — 독립 연구자들의 공동 지식 아카이브 및 학술 에디토리얼 저널" />
-  <title>중부경 · ChungPuGyeong (CPG)</title>
+  <meta name="description" content="중부경 (CPG) — 으나니를 사랑하자." />
+  <title>중부경 (CPG) — LOVE HONG.</title>
 
-  <!-- 1. 다크모드 깜빡임(FOUC) 방지 최상단 인라인 스니펫 (CSS 로드 직전 실행) -->
+  <!-- 1. 다크모드·언어 깜빡임(FOUC) 방지 최상단 인라인 스니펫 -->
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem("cpg_theme");
+        var savedTheme =
+          localStorage.getItem("cpg_theme") || localStorage.getItem("cpg-theme");
+        var prefersDark =
+          window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
         var theme =
-          saved === "dark" || saved === "light"
-            ? saved
-            : window.matchMedia("(prefers-color-scheme: dark)").matches
+          savedTheme === "dark" || savedTheme === "light"
+            ? savedTheme
+            : prefersDark
             ? "dark"
             : "light";
         document.documentElement.setAttribute("data-theme", theme);
+
+        var params = new URLSearchParams(window.location.search);
+        var urlLang = params.get("lang");
+        var savedLang =
+          (urlLang === "ko" || urlLang === "en" ? urlLang : null) ||
+          localStorage.getItem("cpg_lang") ||
+          localStorage.getItem("cpg-lang") ||
+          ((navigator.language || "ko").toLowerCase().startsWith("ko") ? "ko" : "en");
+        var finalLang = savedLang === "en" ? "en" : "ko";
+        document.documentElement.lang = finalLang;
+        document.documentElement.dataset.lang = finalLang;
       } catch (_) {
         document.documentElement.setAttribute("data-theme", "light");
+        document.documentElement.lang = "ko";
+        document.documentElement.dataset.lang = "ko";
       }
     })();
   </script>
 
-  <!-- 2. 웹폰트 (Pretendard + Inter + Noto Sans KR + JetBrains Mono) -->
+  <!-- 2. 웹폰트 (Pretendard + Inter + JetBrains Mono + Noto Sans KR) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,7 +51,7 @@
   />
   <link
     rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
   />
 
   <!-- 3. KaTeX v0.16.11 고정 버전 스타일시트 -->
@@ -68,57 +85,49 @@
   <script type="module" src="./assets/app.js"></script>
 </head>
 <body>
-  <!-- 상단 공통 헤더 -->
-  <header class="site-header">
-    <div class="header-inner">
-      <a
-        href="?page=home"
-        id="brand-link"
-        class="brand"
-        aria-label="중부경 홈으로 이동"
-      >
-        <span class="brand-mark">CPG</span>
-        <span id="brand-title" class="brand-title">중부경</span>
+  <a href="#app" class="skip-link" id="skipLink">본문으로 바로가기</a>
+
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#/" aria-label="중부경 (ChungPuGyeong · CPG) Home">
+        <span class="brand-mark" aria-hidden="true">CPG</span>
+        <span id="brandNameText">중부경</span>
       </a>
 
-      <nav class="global-nav" aria-label="주요 메뉴">
-        <button type="button" class="nav-btn active" data-nav="home">홈</button>
-        <button type="button" class="nav-btn" data-nav="about">소개</button>
-        <button type="button" class="nav-btn" data-nav="members">멤버</button>
-        <button type="button" class="nav-btn" data-nav="archive">기고글</button>
-      </nav>
+      <nav class="navlinks" id="desktopNav" aria-label="Primary Navigation"></nav>
 
-      <div class="header-controls">
-        <button
-          type="button"
-          id="lang-toggle"
-          class="control-btn"
-          aria-label="언어 전환 (Switch to English)"
-        >
-          EN
-        </button>
-        <button
-          type="button"
-          id="theme-toggle"
-          class="control-btn"
-          aria-label="다크 모드로 전환"
-        >
-          Dark
-        </button>
+      <div class="tools">
+        <button type="button" class="tool-btn" id="searchBtn" aria-expanded="false" aria-controls="searchPanel" aria-label="Search" title="Search (Ctrl+K)">⌕</button>
+        <button type="button" class="tool-btn" id="langBtn" aria-label="Switch Language">EN</button>
+        <button type="button" class="tool-btn" id="themeBtn" aria-label="Toggle Color Theme">◐</button>
+        <button type="button" class="tool-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="Open Navigation Menu">☰</button>
       </div>
+    </div>
+
+    <nav class="wrap mobile-nav" id="mobileNav" aria-label="Mobile Navigation"></nav>
+
+    <div class="wrap search-panel" id="searchPanel">
+      <label for="searchInput" class="sr-only" id="searchLabel">사이트 전체 검색</label>
+      <input id="searchInput" type="search" placeholder="제목, 작성자, 본문, 요약, 분야, 키워드로 검색합니다…" autocomplete="off" />
+      <div class="search-results" id="searchResults" role="region" aria-live="polite"></div>
     </div>
   </header>
 
-  <!-- 동적 뷰 컨테이너 -->
-  <main id="app" class="site-main" aria-live="polite"></main>
+  <div id="app"></div>
 
-  <!-- 하단 공통 푸터 -->
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <span id="footer-title" class="footer-title">중부경 · ChungPuGyeong (CPG)</span>
-      <span id="footer-copy" class="footer-copy">
-        독립 연구자들의 공동 지식 아카이브 및 학술 에디토리얼 저널
-      </span>
+  <footer>
+    <div class="wrap footer-inner">
+      <div>
+        <div class="footer-brand">중부경 · CHUNGPUGYEONG (CPG)</div>
+        <div class="footer-sub">Independent Research Collective &amp; Academic Editorial Journal</div>
+      </div>
+      <div class="footer-links">
+        <a href="#/members" id="footerMembersLink">멤버</a>
+        <a href="#/playground" id="footerPlaygroundLink">놀이터</a>
+        <a href="#/publications" id="footerArchiveLink">아카이브</a>
+        <a href="#/contact" id="footerContactLink">연락처</a>
+        <span>&copy; 2026 중부경 (ChungPuGyeong · CPG)</span>
+      </div>
     </div>
   </footer>
 </body>
