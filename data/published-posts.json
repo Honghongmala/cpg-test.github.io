@@ -1,0 +1,65 @@
+[
+  {
+    "id": "2026-12-20-cpg-editorial-charter",
+    "status": "published",
+    "progressStatus": "done",
+    "featured": true,
+    "date": "2026-12-20",
+    "categoryId": "essay",
+    "authorIds": [
+      "cpg-team"
+    ],
+    "tags": [
+      "편집노트",
+      "아카이브",
+      "방법론"
+    ],
+    "titleKo": "중부경(CPG) 창간 노트: 휘발되지 않는 공동 탐구 기록을 위하여",
+    "titleEn": "CPG Inaugural Editorial: Toward an Enduring Joint Research Archive",
+    "summaryKo": "세 명의 독립 연구자가 외부 플랫폼에 종속되지 않는 정적 학술 아카이브를 구축한 이유와 서술 원칙을 밝힙니다.",
+    "summaryEn": "Why three independent researchers built a self-contained static academic archive and the editorial standards behind it.",
+    "bodyMdKo": "## 1. 기록의 수명과 형식\n\n디지털 매체에서 수많은 글이 빠르게 소비되지만, 수식 유도나 데이터 검증 과정을 온전히 보존하는 공간은 드뭅니다. 중부경은 외부 데이터베이스 없이 표준 JSON과 정적 문서만으로 10년 뒤에도 동일하게 열람 가능한 구조를 택했습니다.\n\n> 결론의 요약보다 결론에 도달하는 추론의 계단을 빠짐없이 남기는 것을 첫 번째 원칙으로 삼습니다.",
+    "bodyMdEn": "## 1. Longevity and Form of Records\n\nWhile digital posts are consumed rapidly, spaces that faithfully preserve mathematical derivations and empirical verification remain rare. ChungPuGyeong adopts a pure static JSON architecture free from external database decay.\n\n> Our foremost principle is to preserve every step of reasoning rather than isolated conclusions.",
+    "bodyUpdatedAtKo": "2026-12-20T12:00:00Z",
+    "bodyUpdatedAtEn": "2026-12-20T12:30:00Z",
+    "references": [],
+    "bodyPlainKo": "1. 기록의 수명과 형식 디지털 매체에서 수많은 글이 빠르게 소비되지만 수식 유도나 데이터 검증 과정을 온전히 보존하는 공간은 드뭅니다 중부경은 외부 데이터베이스 없이 표준 JSON과 정적 문서만으로 10년 뒤에도 동일하게 열람 가능한 구조를 택했습니다 결론의 요약보다 결론에 도달하는 추론의 계단을 빠짐없이 남기는 것을 첫 번째 원칙으로 삼습니다",
+    "bodyPlainEn": "1. Longevity and Form of Records While digital posts are consumed rapidly spaces that faithfully preserve mathematical derivations and empirical verification remain rare ChungPuGyeong adopts a pure static JSON architecture free from external database decay Our foremost principle is to preserve every step of reasoning rather than isolated conclusions"
+  },
+  {
+    "id": "2026-12-19-sample-pendulum",
+    "status": "published",
+    "progressStatus": "done",
+    "featured": true,
+    "date": "2026-12-19",
+    "categoryId": "physics",
+    "authorIds": [
+      "member-hyk"
+    ],
+    "tags": [
+      "역학",
+      "단진자",
+      "근사"
+    ],
+    "titleKo": "단진자의 소각 근사와 주기 분석",
+    "titleEn": "Small-Angle Approximation and Period of a Simple Pendulum",
+    "summaryKo": "선형화 조건과 오차 한계를 유도하고 타원적분 정밀해와 비교한다.",
+    "summaryEn": "Deriving the linearization condition, error bounds, and elliptic integral comparison.",
+    "bodyMdKo": "## 1. 운동방정식과 상태공간 행렬\n\n길이 $L$, 질량 $m$인 단진자에 작용하는 접선 복원력을 고려하면 비선형 운동방정식은 다음과 같다. 부등호 조건 $0 < \\theta < \\frac{\\pi}{12}$ 구간에서는 $\\sin\\theta \\approx \\theta$ 선형화가 유효하다.\n\n$$\\frac{d^2\\theta}{dt^2} + \\frac{g}{L}\\sin\\theta = 0$$\n\n소각 근사 하에서 상태 벡터 $\\mathbf{x} = (\\theta, \\dot{\\theta})^\\top$의 선형 시스템 행렬은 아래와 같이 표현된다.\n\n$$\\frac{d}{dt}\\begin{pmatrix} \\theta \\\\ \\dot{\\theta} \\end{pmatrix} = \\begin{pmatrix} 0 & 1 \\\\ -\\frac{g}{L} & 0 \\end{pmatrix} \\begin{pmatrix} \\theta \\\\ \\dot{\\theta} \\end{pmatrix}$$\n\n![단진자 자유물체도 도표](./media/published/pendulum-diagram.svg#diagram)\n\n## 2. 초기 각도별 상대 오차 비교\n\n실제 실험 장치는 `$5~$10` 내외의 저비용 광학 센서와 환경 변수 `$PATH`에 등록된 Python 스크립트로 계측할 수 있다.\n\n| 초기 진폭 $\\theta_0$ | 선형 근사 주기 $T_0$ | 정밀 주기 $T(\\theta_0)/T_0$ | 상대 오차 (%) |\n| :--- | :--- | :--- | :--- |\n| $5^\\circ$ | $2\\pi\\sqrt{L/g}$ | 1.00048 | 0.048% |\n| $15^\\circ$ | $2\\pi\\sqrt{L/g}$ | 1.00430 | 0.428% |\n| $30^\\circ$ | $2\\pi\\sqrt{L/g}$ | 1.01741 | 1.711% |\n| $60^\\circ$ | $2\\pi\\sqrt{L/g}$ | 1.07318 | 6.819% |\n\n```python\nimport os, math\nprint(\"ENV PATH:\", os.environ.get(\"PATH\", \"$DEFAULT_PATH\"))\n\ndef period_ratio(theta_deg: float) -> float:\n    rad = math.radians(theta_deg)\n    return 1.0 + (rad ** 2) / 16.0\n```\n\n## 3. 참고 실험 영상\n\n::youtube[MIT Physics Demo — Pendulum Period](https://www.youtube.com/watch?v=jxstE6A_CYQ)",
+    "bodyMdEn": "",
+    "bodyUpdatedAtKo": "2026-12-21T08:00:00Z",
+    "bodyUpdatedAtEn": null,
+    "references": [
+      {
+        "title": "Classical Mechanics",
+        "author": "Taylor, J. R.",
+        "year": 2005,
+        "url": "",
+        "doi": "",
+        "note": "단진자 챕터 참고"
+      }
+    ],
+    "bodyPlainKo": "1. 운동방정식과 상태공간 행렬 길이 L 질량 m인 단진자에 작용하는 접선 복원력을 고려하면 비선형 운동방정식은 다음과 같다 소각 근사 선형화 상태 벡터 타원적분 초기 각도별 상대 오차 비교 광학 센서",
+    "bodyPlainEn": ""
+  }
+]

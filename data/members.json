@@ -1,0 +1,102 @@
+[
+  {
+    "id": "member-hyk",
+    "type": "individual",
+    "active": true,
+    "monogram": "HYK",
+    "nameKo": "하윤기",
+    "nameEn": "Yunki Ha",
+    "affiliationKo": "경상국립대학교 수학물리학부",
+    "affiliationEn": "Dept. of Mathematics & Physics, Gyeongsang National University",
+    "roleKo": "공동 창립자 · 수리·물리 아카이빙",
+    "roleEn": "Co-Founder · Mathematics & Physics",
+    "bioKo": "수학적 구조와 물리 법칙의 엄밀한 유도 과정을 기록합니다.",
+    "bioEn": "Documenting mathematical structures and rigorous physical derivations.",
+    "interestsKo": [
+      "해석학",
+      "고전역학",
+      "수리물리"
+    ],
+    "interestsEn": [
+      "Analysis",
+      "Classical Mechanics",
+      "Mathematical Physics"
+    ],
+    "order": 1
+  },
+  {
+    "id": "member-pjs",
+    "type": "individual",
+    "active": true,
+    "monogram": "PJS",
+    "nameKo": "박준수",
+    "nameEn": "Junsu Park",
+    "affiliationKo": "중앙대학교 공공인재학부",
+    "affiliationEn": "School of Public Service, Chung-Ang University",
+    "roleKo": "공동 창립자 · 비평·분석 아카이빙",
+    "roleEn": "Co-Founder · Critique & Analysis",
+    "bioKo": "사회·제도 분석과 스포츠 데이터 비평을 탐구합니다.",
+    "bioEn": "Exploring institutional analysis and sports data critique.",
+    "interestsKo": [
+      "공공정책",
+      "야구 분석",
+      "에세이"
+    ],
+    "interestsEn": [
+      "Public Policy",
+      "Baseball Analytics",
+      "Essays"
+    ],
+    "order": 2
+  },
+  {
+    "id": "member-kth",
+    "type": "individual",
+    "active": true,
+    "monogram": "KTH",
+    "nameKo": "김태휘",
+    "nameEn": "Taehwi Kim",
+    "affiliationKo": "부산대학교 첨단융합학부",
+    "affiliationEn": "School of Advanced Convergence, Pusan National University",
+    "roleKo": "공동 창립자 · 기술·전자 아카이빙",
+    "roleEn": "Co-Founder · Technology & Electronics",
+    "bioKo": "전자 시스템, 컴퓨팅 아키텍처와 공학적 구현을 기록합니다.",
+    "bioEn": "Documenting electronic systems, computing architecture, and engineering.",
+    "interestsKo": [
+      "전자공학",
+      "시스템 설계",
+      "융합기술"
+    ],
+    "interestsEn": [
+      "Electronics",
+      "System Design",
+      "Convergence Tech"
+    ],
+    "order": 3
+  },
+  {
+    "id": "cpg-team",
+    "type": "organization",
+    "active": true,
+    "monogram": "CPG",
+    "nameKo": "중부경 편집위원회",
+    "nameEn": "CPG Editorial Board",
+    "affiliationKo": "공식 공동 발행 주체",
+    "affiliationEn": "Official Joint Publishing Body",
+    "roleKo": "단체 명의 공동 연구 및 공식 에디토리얼",
+    "roleEn": "Collective Research & Official Editorials",
+    "bioKo": "중부경 구성원들이 공동으로 집필·검토하여 발행하는 공식 연구 기록입니다.",
+    "bioEn": "Official research records jointly authored and reviewed by CPG members.",
+    "interestsKo": [
+      "공동연구",
+      "편집노트",
+      "아카이브"
+    ],
+    "interestsEn": [
+      "Joint Research",
+      "Editorial Notes",
+      "Archive"
+    ],
+    "order": 99
+  }
+]
