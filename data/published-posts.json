@@ -1,5 +1,34 @@
 [
   {
+    "id": "2026-12-22-new-article",
+    "status": "published",
+    "progressStatus": "in_progress",
+    "featured": false,
+    "date": "2026-12-22",
+    "categoryId": "baseball",
+    "authorIds": [
+      "member-hyk"
+    ],
+    "tags": [
+      "야구",
+      "축구",
+      "농구",
+      "배구",
+      "미식축구"
+    ],
+    "titleKo": "야구가 좋아요",
+    "titleEn": "I love baseball",
+    "summaryKo": "나는 야구가 좋아",
+    "summaryEn": "",
+    "bodyMdKo": "나는 야구를 좋아해요 야구야구 **야구**\n\n# 야구야구야구\n\n야구\n\n::youtube[영서](https://www.youtube.com/watch?v=0uciQEgOsco)",
+    "bodyMdEn": "Baseball,!",
+    "bodyUpdatedAtKo": "2026-12-21T15:28:28.101Z",
+    "bodyUpdatedAtEn": "2026-12-21T15:28:28.101Z",
+    "references": [],
+    "bodyPlainKo": "나는 야구를 좋아해요 야구야구 야구 야구야구야구 야구 영서",
+    "bodyPlainEn": "Baseball,!"
+  },
+  {
     "id": "2026-12-20-cpg-editorial-charter",
     "status": "published",
     "progressStatus": "done",
