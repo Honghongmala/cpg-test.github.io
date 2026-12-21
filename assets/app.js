@@ -1,357 +1,563 @@
 // @ts-check
 /**
- * 중부경(CPG) 공개 읽기 SPA 컨트롤러
- * - localStorage(cpg_lang, cpg_theme) 지속성 관리
- * - URL 쿼리 파라미터(?page=&category=&author=&post=&lang=&q=) 양방향 동기화
+ * 중부경(CPG) 공개 사이트 SPA 컨트롤러
+ * - 기존 해시 라우팅(#/) 100% 유지 + 초기 진입 시 ?page/?post/?category/?author/?lang 호환
+ * - ./data/*.json(members, categories, published-posts) 우선 로드, 실패 시 내장 기본 데이터 폴백
  */
 
 import { t, pickLocalized } from "./i18n.js";
-import { createEmptyBox, createErrorBox } from "./components.js";
+import { el, stripMarkdown, createEmptyBox } from "./components.js";
+import {
+  NAV_ITEMS,
+  DEFAULT_CATEGORIES,
+  DEFAULT_MEMBERS,
+  PLAYGROUND_APPS,
+  PROJECTS,
+  DEFAULT_POSTS,
+  normalizeCategory,
+  normalizeMember,
+  normalizePost,
+} from "./data.js";
 import { renderHomeView } from "./views/home.js";
 import { renderAboutView } from "./views/about.js";
-import { renderMembersView } from "./views/members.js";
-import { renderArchiveView } from "./views/archive.js";
+import { renderMembersView, renderMemberDetailView } from "./views/members.js";
+import {
+  renderFieldsView,
+  renderJournalView,
+  renderPublicationsView,
+  renderBaseballView,
+  renderArticleView,
+} from "./views/archive.js";
+import { renderProjectsView } from "./views/projects.js";
+import {
+  renderPlaygroundHubView,
+  renderPlaygroundAppView,
+  mountPlaygroundIframe,
+} from "./views/playground.js";
+import { renderContactView } from "./views/contact.js";
 
-const VALID_PAGES = new Set(["home", "about", "members", "archive"]);
 const STORAGE_KEYS = Object.freeze({
   LANG: "cpg_lang",
   THEME: "cpg_theme",
+  LEGACY_LANG: "cpg-lang",
+  LEGACY_THEME: "cpg-theme",
 });
 
-/**
- * @typedef {Object} AppState
- * @property {"home" | "about" | "members" | "archive"} page
- * @property {string} category
- * @property {string} author
- * @property {string} post
- * @property {"ko" | "en"} lang
- * @property {"light" | "dark"} theme
- * @property {string} q
- */
+const root = document.documentElement;
 
 const store = {
-  loaded: false,
   /** @type {any[]} */
-  posts: [],
+  posts: DEFAULT_POSTS.map(normalizePost),
   /** @type {any[]} */
-  members: [],
+  members: DEFAULT_MEMBERS.map((m, i) => normalizeMember(m, i)),
   /** @type {any[]} */
-  categories: [],
+  categories: DEFAULT_CATEGORIES.map((c, i) => normalizeCategory(c, i)),
   /** @type {Map<string, any>} */
   memberMap: new Map(),
   /** @type {Map<string, any>} */
   categoryMap: new Map(),
 };
 
-/** @returns {"ko" | "en"} */
-function getInitialLang() {
-  const params = new URLSearchParams(window.location.search);
-  const urlLang = params.get("lang");
-  if (urlLang === "ko" || urlLang === "en") return urlLang;
-  try {
-    const saved = localStorage.getItem(STORAGE_KEYS.LANG);
-    if (saved === "ko" || saved === "en") return saved;
-  } catch {
-    // ignore storage restriction
+function rebuildMaps() {
+  store.posts.sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return String(b.id).localeCompare(String(a.id));
+  });
+  store.memberMap = new Map(store.members.map((m) => [m.id, m]));
+  store.categoryMap = new Map(store.categories.map((c) => [c.id, c]));
+}
+rebuildMaps();
+
+/** @type {"ko" | "en"} */
+let currentLang = root.dataset.lang === "en" ? "en" : "ko";
+let currentRoute = resolveInitialRoute();
+/** @type {(() => void) | null} */
+let activeCleanup = null;
+
+/**
+ * 초기 라우트 결정 (#/ 우선, 비어 있을 경우 org.github.io 쿼리 파라미터 변환)
+ * @returns {string}
+ */
+function resolveInitialRoute() {
+  const fromHash = window.location.hash.replace(/^#/, "");
+  if (fromHash) return fromHash;
+
+  const qs = new URLSearchParams(window.location.search);
+  const post = (qs.get("post") || "").trim();
+  if (post) return `/posts/${encodeURIComponent(post)}`;
+
+  const page = (qs.get("page") || "").trim();
+  const category = (qs.get("category") || "").trim();
+  const author = (qs.get("author") || "").trim();
+
+  if (page === "about") return "/about";
+  if (page === "members") return "/members";
+  if (page === "archive") {
+    if (category === "technology") return "/journal";
+    if (category === "baseball") return "/baseball";
+    if (category && category !== "all") return `/fields?field=${encodeURIComponent(category)}`;
+    if (author && author !== "all") return `/publications?author=${encodeURIComponent(author)}`;
+    return "/publications";
   }
-  return "ko";
+  return "/";
 }
 
-/** @returns {"light" | "dark"} */
-function getInitialTheme() {
-  const attr = document.documentElement.getAttribute("data-theme");
-  if (attr === "dark" || attr === "light") return attr;
+/**
+ * 라우트 문자열 파싱
+ * @param {string} routeStr
+ */
+function parseRoute(routeStr) {
+  const raw = (routeStr || "/").replace(/^#/, "") || "/";
+  const [pathPart, queryPart] = raw.split("?");
+  const cleanPath = pathPart.startsWith("/") ? pathPart : `/${pathPart}`;
+  const params = new URLSearchParams(queryPart || "");
+  return { path: cleanPath, params };
+}
+
+function closeDrawers() {
+  const mobileNav = document.getElementById("mobileNav");
+  const menuBtn = document.getElementById("menuBtn");
+  const searchPanel = document.getElementById("searchPanel");
+  const searchBtn = document.getElementById("searchBtn");
+  mobileNav?.classList.remove("open");
+  menuBtn?.setAttribute("aria-expanded", "false");
+  searchPanel?.classList.remove("open");
+  searchBtn?.setAttribute("aria-expanded", "false");
+}
+
+/**
+ * @param {string} targetHref
+ */
+function navigateTo(targetHref) {
+  const normalized = targetHref.replace(/^#/, "") || "/";
+  currentRoute = normalized;
   try {
-    const saved = localStorage.getItem(STORAGE_KEYS.THEME);
-    if (saved === "dark" || saved === "light") return saved;
+    if (window.location.hash !== `#${normalized}`) {
+      window.location.hash = `#${normalized}`;
+    }
   } catch {
     // ignore
   }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  closeDrawers();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderApp();
 }
 
 /**
- * 현재 URL 쿼리로부터 상태 파싱
- * @param {"ko" | "en"} fallbackLang
- * @param {"light" | "dark"} currentTheme
- * @returns {AppState}
+ * @param {string} activeId
  */
-function parseStateFromUrl(fallbackLang, currentTheme) {
-  const params = new URLSearchParams(window.location.search);
-  const post = (params.get("post") || "").trim();
-  const rawPage = (params.get("page") || "").trim();
-  const page = post
-    ? "archive"
-    : VALID_PAGES.has(rawPage)
-    ? /** @type {AppState["page"]} */ (rawPage)
-    : "home";
+function renderNavigation(activeId) {
+  const desktopNav = document.getElementById("desktopNav");
+  const mobileNav = document.getElementById("mobileNav");
 
-  const urlLang = params.get("lang");
-  const lang = urlLang === "ko" || urlLang === "en" ? urlLang : fallbackLang;
-
-  return {
-    page,
-    category: (params.get("category") || "all").trim() || "all",
-    author: (params.get("author") || "all").trim() || "all",
-    post,
-    lang,
-    theme: currentTheme,
-    q: params.get("q") || "",
+  const buildLinks = () => {
+    const frag = document.createDocumentFragment();
+    NAV_ITEMS.forEach((item) => {
+      const attrs =
+        item.id === activeId
+          ? { href: item.href, className: "active", "aria-current": "page", text: item[currentLang] }
+          : { href: item.href, text: item[currentLang] };
+      frag.appendChild(el("a", attrs));
+    });
+    return frag;
   };
+
+  desktopNav?.replaceChildren(buildLinks());
+  mobileNav?.replaceChildren(buildLinks());
 }
 
-/** @type {AppState} */
-let state = parseStateFromUrl(getInitialLang(), getInitialTheme());
+function updateStaticUI() {
+  const brandName = document.getElementById("brandNameText");
+  const langBtn = document.getElementById("langBtn");
+  const skipLink = document.getElementById("skipLink");
+  const searchLabel = document.getElementById("searchLabel");
+  const searchInput = /** @type {HTMLInputElement | null} */ (
+    document.getElementById("searchInput")
+  );
+  const footerMembers = document.getElementById("footerMembersLink");
+  const footerPlayground = document.getElementById("footerPlaygroundLink");
+  const footerArchive = document.getElementById("footerArchiveLink");
+  const footerContact = document.getElementById("footerContactLink");
 
-/**
- * 상태를 URL 쿼리 문자열로 직렬화
- * @param {AppState} s
- * @returns {string}
- */
-function buildUrlFromState(s) {
-  const params = new URLSearchParams();
-  params.set("page", s.page);
-  if (s.page === "archive") {
-    if (s.category && s.category !== "all") params.set("category", s.category);
-    if (s.author && s.author !== "all") params.set("author", s.author);
-    if (s.post) params.set("post", s.post);
-    if (s.q && s.q.trim()) params.set("q", s.q);
-  }
-  if (s.lang === "en") {
-    params.set("lang", "en");
-  }
-  const qs = params.toString();
-  return qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+  if (brandName) brandName.textContent = t(currentLang, "brand.name");
+  if (langBtn) langBtn.textContent = currentLang === "ko" ? "EN" : "KO";
+  if (skipLink) skipLink.textContent = t(currentLang, "skip.link");
+  if (searchLabel) searchLabel.textContent = t(currentLang, "search.label");
+  if (searchInput) searchInput.placeholder = t(currentLang, "search.placeholder");
+  if (footerMembers) footerMembers.textContent = t(currentLang, "footer.members");
+  if (footerPlayground) footerPlayground.textContent = t(currentLang, "footer.playground");
+  if (footerArchive) footerArchive.textContent = t(currentLang, "footer.archive");
+  if (footerContact) footerContact.textContent = t(currentLang, "footer.contact");
 }
 
-/**
- * 상단 헤더·푸터·문서 타이틀 및 테마/언어 속성 동기화
- */
-function syncShellChrome() {
-  const { lang, theme, page, post } = state;
-
-  document.documentElement.setAttribute("lang", lang);
-  document.documentElement.setAttribute("data-theme", theme);
-
-  const brandLink = document.getElementById("brand-link");
-  const brandTitle = document.getElementById("brand-title");
-  if (brandLink) brandLink.setAttribute("aria-label", t(lang, "brand.aria"));
-  if (brandTitle) brandTitle.textContent = t(lang, "brand.title");
-
-  const navEl = document.querySelector(".global-nav");
-  if (navEl) navEl.setAttribute("aria-label", t(lang, "nav.menuAria"));
-
-  document.querySelectorAll(".nav-btn[data-nav]").forEach((btn) => {
-    const target = /** @type {HTMLElement} */ (btn).dataset.nav;
-    const isActive = target === page;
-    btn.classList.toggle("active", isActive);
-    if (isActive) {
-      btn.setAttribute("aria-current", "page");
-    } else {
-      btn.removeAttribute("aria-current");
-    }
-    if (target) {
-      btn.textContent = t(lang, /** @type {any} */ (`nav.${target}`));
-    }
-  });
-
-  const langBtn = document.getElementById("lang-toggle");
-  if (langBtn) {
-    langBtn.textContent = t(lang, "ctrl.langBtn");
-    langBtn.setAttribute("aria-label", t(lang, "ctrl.langAria"));
+function renderApp() {
+  if (activeCleanup) {
+    activeCleanup();
+    activeCleanup = null;
   }
 
-  const themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) {
-    const isDark = theme === "dark";
-    themeBtn.textContent = isDark ? t(lang, "ctrl.themeLight") : t(lang, "ctrl.themeDark");
-    themeBtn.setAttribute(
-      "aria-label",
-      isDark ? t(lang, "ctrl.themeToLightAria") : t(lang, "ctrl.themeToDarkAria")
-    );
-  }
+  const app = document.getElementById("app");
+  if (!app) return;
 
-  const footerTitle = document.getElementById("footer-title");
-  const footerCopy = document.getElementById("footer-copy");
-  if (footerTitle) footerTitle.textContent = t(lang, "footer.title");
-  if (footerCopy) footerCopy.textContent = t(lang, "footer.copy");
-
-  const baseTitle = "중부경 · ChungPuGyeong (CPG)";
-  if (page === "archive" && post && store.loaded) {
-    const found = store.posts.find((p) => p.id === post);
-    document.title = found ? `${pickLocalized(found, "title", lang)} — ${baseTitle}` : baseTitle;
-  } else {
-    document.title = baseTitle;
-  }
-}
-
-/**
- * 상태 패치 및 URL·화면 갱신
- * @param {Partial<AppState>} patch
- * @param {{ replace?: boolean, skipRender?: boolean, preserveScroll?: boolean }} [opts]
- */
-function navigate(patch, opts = {}) {
-  const prevPage = state.page;
-  const prevPost = state.post;
-
-  state = { ...state, ...patch };
-  if (state.post) {
-    state.page = "archive";
-  }
-
-  try {
-    localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
-    localStorage.setItem(STORAGE_KEYS.THEME, state.theme);
-  } catch {
-    // ignore storage errors
-  }
-
-  const nextUrl = buildUrlFromState(state);
-  const currentUrl = `${window.location.pathname}${window.location.search}`;
-  if (nextUrl !== currentUrl) {
-    if (opts.replace) {
-      window.history.replaceState(null, "", nextUrl);
-    } else {
-      window.history.pushState(null, "", nextUrl);
-    }
-  }
-
-  syncShellChrome();
-
-  if (!opts.skipRender) {
-    renderCurrentView();
-    const viewChanged = prevPage !== state.page || prevPost !== state.post;
-    if (viewChanged && !opts.preserveScroll) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
-  }
-}
-
-/**
- * 중앙 <main id="app"> 슬롯 렌더링
- */
-function renderCurrentView() {
-  const appEl = document.getElementById("app");
-  if (!appEl) return;
-
-  if (!store.loaded) {
-    appEl.replaceChildren(createEmptyBox(t(state.lang, "app.loading")));
-    return;
-  }
-
-  const viewCtx = {
-    lang: state.lang,
-    state,
+  const { path, params } = parseRoute(currentRoute);
+  const ctx = {
+    lang: currentLang,
     posts: store.posts,
     members: store.members,
     categories: store.categories,
     memberMap: store.memberMap,
     categoryMap: store.categoryMap,
-    navigate,
+    playgroundApps: PLAYGROUND_APPS,
+    projects: PROJECTS,
   };
 
-  let content;
-  switch (state.page) {
-    case "about":
-      content = renderAboutView(viewCtx);
-      break;
-    case "members":
-      content = renderMembersView(viewCtx);
-      break;
-    case "archive":
-      content = renderArchiveView(viewCtx);
-      break;
-    case "home":
-    default:
-      content = renderHomeView(viewCtx);
-      break;
+  let activeNav = "home";
+  let pageTitle = "중부경 (CPG) — ChungPuGyeong Research Collective & Journal";
+  /** @type {DocumentFragment} */
+  let viewFrag;
+  /** @type {string | null} */
+  let playgroundSlug = null;
+
+  if (path === "/" || path === "") {
+    activeNav = "home";
+    viewFrag = renderHomeView(ctx);
+  } else if (path === "/about") {
+    activeNav = "about";
+    pageTitle = "About — 중부경 (CPG)";
+    viewFrag = renderAboutView(ctx);
+  } else if (path === "/members") {
+    activeNav = "members";
+    pageTitle = "Members — 중부경 (CPG)";
+    viewFrag = renderMembersView(ctx);
+  } else if (path.startsWith("/members/")) {
+    const memberId = decodeURIComponent(path.replace("/members/", "").replace(/\/$/, ""));
+    const member = store.memberMap.get(memberId);
+    activeNav = "members";
+    pageTitle = member ? `${pickLocalized(member, "name", currentLang)} — 중부경 (CPG)` : "Members — 중부경 (CPG)";
+    viewFrag = renderMemberDetailView(ctx, memberId);
+  } else if (path === "/playground") {
+    activeNav = "playground";
+    pageTitle = "Playground — 중부경 (CPG)";
+    viewFrag = renderPlaygroundHubView(ctx);
+  } else if (path.startsWith("/playground/")) {
+    playgroundSlug = decodeURIComponent(path.replace("/playground/", "").replace(/\/$/, ""));
+    const appItem = PLAYGROUND_APPS.find((item) => item.slug === playgroundSlug);
+    activeNav = "playground";
+    pageTitle = appItem
+      ? `${pickLocalized(appItem, "title", currentLang)} — 중부경 (CPG) Playground`
+      : "Playground — 중부경 (CPG)";
+    viewFrag = renderPlaygroundAppView(ctx, playgroundSlug);
+  } else if (path === "/fields") {
+    activeNav = "fields";
+    pageTitle = "Fields — 중부경 (CPG)";
+    viewFrag = renderFieldsView(ctx, params.get("field") || "all");
+  } else if (path === "/journal") {
+    activeNav = "journal";
+    pageTitle = "Technology Journal — 중부경 (CPG)";
+    viewFrag = renderJournalView(ctx, params.get("type") || "all");
+  } else if (path === "/publications") {
+    activeNav = "publications";
+    pageTitle = "Publications — 중부경 (CPG)";
+    viewFrag = renderPublicationsView(ctx, params.get("type") || "all", params.get("author") || "");
+  } else if (path === "/projects") {
+    activeNav = "projects";
+    pageTitle = "Projects — 중부경 (CPG)";
+    viewFrag = renderProjectsView(ctx, params.get("status") || "all");
+  } else if (path === "/baseball") {
+    activeNav = "baseball";
+    pageTitle = "Baseball — 중부경 (CPG)";
+    viewFrag = renderBaseballView(ctx);
+  } else if (path === "/contact") {
+    activeNav = "contact";
+    pageTitle = "Contact — 중부경 (CPG)";
+    viewFrag = renderContactView(ctx);
+  } else if (path.startsWith("/posts/")) {
+    const slug = decodeURIComponent(path.replace("/posts/", "").replace(/\/$/, ""));
+    const post = store.posts.find((p) => p.slug === slug || p.id === slug);
+    activeNav = post
+      ? post.categoryId === "technology"
+        ? "journal"
+        : post.categoryId === "baseball"
+        ? "baseball"
+        : "publications"
+      : "publications";
+    pageTitle = post ? `${pickLocalized(post, "title", currentLang)} — 중부경 (CPG)` : "중부경 (CPG)";
+    viewFrag = renderArticleView(ctx, slug);
+  } else {
+    activeNav = "home";
+    viewFrag = renderHomeView(ctx);
   }
 
-  appEl.replaceChildren(content);
+  app.replaceChildren(viewFrag);
+  document.title = pageTitle;
+  renderNavigation(activeNav);
+  updateStaticUI();
+
+  if (playgroundSlug) {
+    activeCleanup = mountPlaygroundIframe();
+  }
 }
 
 /**
- * 정적 JSON 데이터 초기 로드 (방어적 published 필터링 및 최신순 정렬 보장)
+ * 실시간 상단 통합 검색 실행 (게시글 한·영/참고문헌 + 놀이터)
+ * @param {string} rawQuery
+ */
+function renderSearchResults(rawQuery) {
+  const resultsEl = document.getElementById("searchResults");
+  if (!resultsEl) return;
+
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) {
+    resultsEl.replaceChildren();
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+
+  const appMatches = PLAYGROUND_APPS.filter((appItem) => {
+    const authorNames = appItem.authorIds.flatMap((id) => {
+      const m = store.memberMap.get(id);
+      return m ? [m.nameKo, m.nameEn] : [id];
+    });
+    const haystack = [
+      appItem.titleKo,
+      appItem.titleEn,
+      ...authorNames,
+      appItem.summaryKo,
+      appItem.summaryEn,
+      appItem.category,
+      "놀이터",
+      "playground",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+
+  appMatches.forEach((appItem) => {
+    const authorText = appItem.authorIds
+      .map((id) => {
+        const m = store.memberMap.get(id);
+        return m ? pickLocalized(m, "name", currentLang) : id;
+      })
+      .join(" · ");
+    const metaLabel = `${appItem.date}${authorText ? ` · ${authorText}` : ""} · PLAYGROUND`;
+
+    frag.appendChild(
+      el("a", { className: "search-result-item", href: `#/playground/${encodeURIComponent(appItem.slug)}` }, [
+        el("div", { className: "search-result-top" }, [
+          el("span", { text: pickLocalized(appItem, "title", currentLang) }),
+          el("span", { className: "meta", style: "margin:0", text: metaLabel }),
+        ]),
+        el("div", { className: "search-result-snippet", text: pickLocalized(appItem, "summary", currentLang) }),
+      ])
+    );
+  });
+
+  const postMatches = store.posts.filter((item) => {
+    const cat = store.categoryMap.get(item.categoryId);
+    const authorTexts = (item.authorIds || []).flatMap((/** @type {string} */ id) => {
+      const m = store.memberMap.get(id);
+      return m ? [m.nameKo, m.nameEn, m.monogram, m.affiliationKo, m.affiliationEn] : [id];
+    });
+    const refTexts = (item.references || []).flatMap((/** @type {any} */ r) => [
+      r.title,
+      r.author,
+      r.year ? String(r.year) : "",
+      r.doi,
+      r.note,
+    ]);
+    const haystack = [
+      item.titleKo,
+      item.titleEn,
+      ...authorTexts,
+      item.summaryKo,
+      item.summaryEn,
+      item.bodyPlainKo || stripMarkdown(item.bodyMdKo),
+      item.bodyPlainEn || stripMarkdown(item.bodyMdEn),
+      item.categoryId,
+      cat?.nameKo,
+      cat?.nameEn,
+      item.subtopic,
+      item.journalType || "",
+      ...(item.tags || []),
+      ...refTexts,
+    ]
+      .filter((v) => typeof v === "string" && v.length > 0)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+
+  postMatches.forEach((post) => {
+    const authorText = (post.authorIds || [])
+      .map((/** @type {string} */ id) => {
+        const m = store.memberMap.get(id);
+        return m ? pickLocalized(m, "name", currentLang) : id;
+      })
+      .join(" · ");
+    const metaLabel = `${post.date}${authorText ? ` · ${authorText}` : ""} · ${String(
+      post.categoryId || ""
+    ).toUpperCase()}`;
+
+    frag.appendChild(
+      el("a", { className: "search-result-item", href: `#/posts/${encodeURIComponent(post.slug || post.id)}` }, [
+        el("div", { className: "search-result-top" }, [
+          el("span", { text: pickLocalized(post, "title", currentLang) }),
+          el("span", { className: "meta", style: "margin:0", text: metaLabel }),
+        ]),
+        el("div", { className: "search-result-snippet", text: pickLocalized(post, "summary", currentLang) }),
+      ])
+    );
+  });
+
+  if (appMatches.length === 0 && postMatches.length === 0) {
+    const empty = createEmptyBox(t(currentLang, "search.empty"));
+    empty.style.padding = "8px 0";
+    resultsEl.replaceChildren(empty);
+    return;
+  }
+
+  resultsEl.replaceChildren(frag);
+}
+
+/**
+ * org.github.io 정적 JSON 데이터 로드 (방어적 published 필터링 포함)
  */
 async function loadArchiveData() {
-  const [membersRes, categoriesRes, postsRes] = await Promise.all([
+  const [membersRes, categoriesRes, postsRes] = await Promise.allSettled([
     fetch("./data/members.json"),
     fetch("./data/categories.json"),
     fetch("./data/published-posts.json"),
   ]);
 
-  if (!membersRes.ok || !categoriesRes.ok || !postsRes.ok) {
-    throw new Error("Failed to fetch initial JSON datasets");
+  let changed = false;
+
+  if (membersRes.status === "fulfilled" && membersRes.value.ok) {
+    const rawMembers = await membersRes.value.json();
+    if (Array.isArray(rawMembers) && rawMembers.length > 0) {
+      store.members = rawMembers.map((m, i) => normalizeMember(m, i));
+      changed = true;
+    }
   }
 
-  const [members, categories, rawPosts] = await Promise.all([
-    membersRes.json(),
-    categoriesRes.json(),
-    postsRes.json(),
-  ]);
+  if (categoriesRes.status === "fulfilled" && categoriesRes.value.ok) {
+    const rawCategories = await categoriesRes.value.json();
+    if (Array.isArray(rawCategories) && rawCategories.length > 0) {
+      store.categories = rawCategories.map((c, i) => normalizeCategory(c, i));
+      changed = true;
+    }
+  }
 
-  const publishedPosts = (Array.isArray(rawPosts) ? rawPosts : [])
-    .filter((p) => p && p.status === "published")
-    .sort((a, b) => {
-      if (a.date !== b.date) return b.date.localeCompare(a.date);
-      return String(b.id).localeCompare(String(a.id));
-    });
+  if (postsRes.status === "fulfilled" && postsRes.value.ok) {
+    const rawPosts = await postsRes.value.json();
+    if (Array.isArray(rawPosts)) {
+      store.posts = rawPosts
+        .filter((p) => p && (p.status === undefined || p.status === "published"))
+        .map(normalizePost);
+      changed = true;
+    }
+  }
 
-  store.members = Array.isArray(members) ? members : [];
-  store.categories = Array.isArray(categories) ? categories : [];
-  store.posts = publishedPosts;
-  store.memberMap = new Map(store.members.map((m) => [m.id, m]));
-  store.categoryMap = new Map(store.categories.map((c) => [c.id, c]));
-  store.loaded = true;
+  if (changed) {
+    rebuildMaps();
+    renderApp();
+  }
 }
 
-/**
- * 이벤트 바인딩 및 앱 부트스트랩
- */
-async function initApp() {
-  syncShellChrome();
-  renderCurrentView();
-
-  document.getElementById("brand-link")?.addEventListener("click", (e) => {
+function bindEvents() {
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    const anchor = /** @type {HTMLElement | null} */ (e.target)?.closest?.('a[href^="#/"]');
+    if (!anchor) return;
     e.preventDefault();
-    navigate({ page: "home", post: "" });
+    const href = anchor.getAttribute("href");
+    if (href) navigateTo(href);
   });
 
-  document.querySelectorAll(".nav-btn[data-nav]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetPage = /** @type {AppState["page"]} */ (
-        /** @type {HTMLElement} */ (btn).dataset.nav
-      );
-      if (!targetPage) return;
-      navigate({ page: targetPage, post: "" });
-    });
+  document.getElementById("themeBtn")?.addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem(STORAGE_KEYS.THEME, next);
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_THEME);
+    } catch {
+      // ignore
+    }
   });
 
-  document.getElementById("lang-toggle")?.addEventListener("click", () => {
-    const nextLang = state.lang === "ko" ? "en" : "ko";
-    navigate({ lang: nextLang }, { preserveScroll: true });
+  document.getElementById("langBtn")?.addEventListener("click", () => {
+    currentLang = currentLang === "ko" ? "en" : "ko";
+    root.lang = currentLang;
+    root.dataset.lang = currentLang;
+    try {
+      localStorage.setItem(STORAGE_KEYS.LANG, currentLang);
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_LANG);
+    } catch {
+      // ignore
+    }
+    renderApp();
+    const input = /** @type {HTMLInputElement | null} */ (document.getElementById("searchInput"));
+    if (input && input.value.trim()) renderSearchResults(input.value);
   });
 
-  document.getElementById("theme-toggle")?.addEventListener("click", () => {
-    const nextTheme = state.theme === "light" ? "dark" : "light";
-    navigate({ theme: nextTheme }, { skipRender: true, replace: true });
+  const menuBtn = document.getElementById("menuBtn");
+  const mobileNav = document.getElementById("mobileNav");
+  const searchBtn = document.getElementById("searchBtn");
+  const searchPanel = document.getElementById("searchPanel");
+  const searchInput = /** @type {HTMLInputElement | null} */ (document.getElementById("searchInput"));
+
+  menuBtn?.addEventListener("click", () => {
+    const isOpen = mobileNav?.classList.toggle("open") ?? false;
+    menuBtn.setAttribute("aria-expanded", String(isOpen));
   });
 
-  window.addEventListener("popstate", () => {
-    state = parseStateFromUrl(state.lang, state.theme);
-    syncShellChrome();
-    renderCurrentView();
+  searchBtn?.addEventListener("click", () => {
+    const isOpen = searchPanel?.classList.toggle("open") ?? false;
+    searchBtn.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) searchInput?.focus();
   });
 
-  try {
-    await loadArchiveData();
-    syncShellChrome();
-    renderCurrentView();
-  } catch (err) {
-    console.error("[CPG] Archive data load failed:", err);
-    const appEl = document.getElementById("app");
-    appEl?.replaceChildren(createErrorBox(t(state.lang, "app.loadError")));
-  }
+  searchInput?.addEventListener("input", () => {
+    renderSearchResults(searchInput.value);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      searchPanel?.classList.add("open");
+      searchBtn?.setAttribute("aria-expanded", "true");
+      searchInput?.focus();
+    } else if (e.key === "Escape") {
+      closeDrawers();
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    const nextRoute = window.location.hash.replace(/^#/, "") || "/";
+    if (nextRoute !== currentRoute) {
+      currentRoute = nextRoute;
+      closeDrawers();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderApp();
+    }
+  });
+
+  window.addEventListener(
+    "load",
+    () => {
+      if (parseRoute(currentRoute).path.startsWith("/posts/")) {
+        renderApp();
+      }
+    },
+    { once: true }
+  );
 }
 
-initApp();
+bindEvents();
+renderApp();
+loadArchiveData().catch(() => {
+  // ./data/*.json이 없는 로컬 preview 환경에서는 기본 데이터로 조용히 유지
+});
