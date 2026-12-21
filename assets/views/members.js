@@ -1,133 +1,170 @@
 // @ts-check
 import { t, pickLocalized, pickLocalizedArray } from "../i18n.js";
-import { el, createSectionHeader } from "../components.js";
+import { el, createArticleRow, createEmptyBox } from "../components.js";
 
 /**
- * 개별 필진 또는 단체 카드 생성
- * @param {Object} params
- * @param {any} params.member
- * @param {"ko" | "en"} params.lang
- * @param {any[]} params.posts
- * @param {(patch: Record<string, any>) => void} params.navigate
- * @returns {HTMLElement}
+ * @param {any} member
+ * @param {"ko" | "en"} lang
+ * @param {any[]} posts
  */
-function createMemberCard({ member, lang, posts, navigate }) {
-  const name = pickLocalized(member, "name", lang);
-  const affil = pickLocalized(member, "affiliation", lang);
-  const role = pickLocalized(member, "role", lang);
-  const bio = pickLocalized(member, "bio", lang);
-  const interests = pickLocalizedArray(member, "interests", lang);
+function buildMemberCard(member, lang, posts) {
+  const count = posts.filter((p) => Array.isArray(p.authorIds) && p.authorIds.includes(member.id)).length;
+  const countLabel =
+    lang === "ko" ? `기고 ${count}편` : `${count} ${count === 1 ? "Article" : "Articles"}`;
+  const tags = pickLocalizedArray(member, "interests", lang);
+  const href = `#/members/${encodeURIComponent(member.id)}`;
 
-  const authoredPosts = posts.filter(
-    (p) => Array.isArray(p.authorIds) && p.authorIds.includes(member.id)
-  );
-  const recentPosts = authoredPosts.slice(0, 3);
-
-  return el("article", { className: "card" }, [
+  return el("article", { className: "member-card" }, [
     el("div", {}, [
-      el("div", { className: "member-header" }, [
-        el("div", { className: "monogram", "aria-hidden": "true", text: member.monogram }),
-        el("div", {}, [
-          el("h3", { className: "member-name", text: name }),
-          el("p", { className: "member-affil", text: affil }),
-        ]),
+      el("div", { className: "member-card-top" }, [
+        el("div", { className: "member-monogram", "aria-hidden": "true", text: member.monogram }),
+        el("span", { className: "member-count-badge", text: countLabel }),
       ]),
-      el("p", { className: "member-role", text: role }),
-      el("p", { className: "member-bio", text: bio }),
-      interests.length > 0
-        ? el(
-            "div",
-            { className: "tag-list" },
-            interests.map((tag) => el("span", { className: "tag", text: tag }))
-          )
-        : null,
+      el("div", { className: "tag", text: pickLocalized(member, "role", lang) }),
+      el("h2", {}, [el("a", { href, text: pickLocalized(member, "name", lang) })]),
+      el("div", { className: "member-affiliation", text: pickLocalized(member, "affiliation", lang) }),
+      el("p", { className: "member-bio", text: pickLocalized(member, "bio", lang) }),
     ]),
-
-    el("div", { className: "member-posts-box" }, [
-      el("div", { className: "member-posts-header" }, [
-        el("span", {
-          className: "member-posts-label",
-          text: `${t(lang, "members.recentPosts")} (${authoredPosts.length})`,
-        }),
-        el("button", {
-          type: "button",
-          className: "text-link-btn",
-          text: t(lang, "members.viewAuthorPosts"),
-          onClick: () =>
-            navigate({ page: "archive", author: member.id, category: "all", post: "", q: "" }),
-        }),
-      ]),
-      recentPosts.length > 0
-        ? el(
-            "ul",
-            { className: "member-post-list" },
-            recentPosts.map((p) =>
-              el("li", {}, [
-                el("button", {
-                  type: "button",
-                  className: "member-post-link",
-                  text: pickLocalized(p, "title", lang),
-                  onClick: () => navigate({ page: "archive", post: p.id }),
-                }),
-              ])
-            )
-          )
-        : el("p", { className: "member-post-empty", text: t(lang, "members.noPosts") }),
+    el("div", {}, [
+      el(
+        "div",
+        { className: "member-tags" },
+        tags.map((tag) => el("span", { className: "member-tag", text: tag }))
+      ),
+      el("a", { className: "text-link", href, text: t(lang, "members.viewProfile") }),
     ]),
   ]);
 }
 
 /**
- * 멤버 화면 렌더링 (개인 필진 그리드 + 단체 명의 발행 스택)
- * @param {Object} ctx
- * @param {"ko" | "en"} ctx.lang
- * @param {any[]} ctx.members
- * @param {any[]} ctx.posts
- * @param {(patch: Record<string, any>) => void} ctx.navigate
+ * 멤버 목록 렌더링 (개인 3열 그리드 + cpg-studio 단체 발행 주체 존재 시 하단 표시)
+ * @param {any} ctx
  * @returns {DocumentFragment}
  */
-export function renderMembersView({ lang, members, posts, navigate }) {
+export function renderMembersView({ lang, members, posts }) {
   const frag = document.createDocumentFragment();
-
   const activeMembers = members
     .filter((m) => m.active !== false)
     .slice()
     .sort((a, b) => a.order - b.order);
 
-  const individuals = activeMembers.filter((m) => m.type === "individual");
+  const individuals = activeMembers.filter((m) => m.type !== "organization");
   const organizations = activeMembers.filter((m) => m.type === "organization");
 
-  frag.appendChild(
-    el("section", {}, [
-      el("p", { className: "eyebrow", text: t(lang, "members.eyebrow") }),
-      el("h1", { className: "page-title", text: t(lang, "members.title") }),
-      el("p", { className: "page-lead", text: t(lang, "members.lead") }),
-    ])
-  );
-
-  frag.appendChild(
-    el("section", {}, [
-      createSectionHeader(t(lang, "members.individualSection")),
-      el(
-        "div",
-        { className: "card-grid" },
-        individuals.map((member) => createMemberCard({ member, lang, posts, navigate }))
-      ),
-    ])
-  );
+  const children = [
+    el("div", { className: "section-head" }, [
+      el("div", {}, [
+        el("div", { className: "eyebrow", text: "Members & Contributors" }),
+        el("h1", { className: "page-h1", text: t(lang, "members.title") }),
+      ]),
+      el("span", { className: "section-note", text: t(lang, "members.note") }),
+    ]),
+    el(
+      "div",
+      { className: "members-grid" },
+      individuals.map((m) => buildMemberCard(m, lang, posts))
+    ),
+  ];
 
   if (organizations.length > 0) {
-    frag.appendChild(
-      el("section", {}, [
-        createSectionHeader(t(lang, "members.orgSection")),
+    children.push(
+      el("section", { style: "margin-top: 44px;" }, [
+        el("div", { className: "section-head" }, [
+          el("div", {}, [
+            el("div", { className: "eyebrow", text: "Collective Publishing Body" }),
+            el("h2", { text: t(lang, "members.orgSection") }),
+          ]),
+        ]),
         el(
           "div",
           { className: "org-stack" },
-          organizations.map((member) => createMemberCard({ member, lang, posts, navigate }))
+          organizations.map((m) => buildMemberCard(m, lang, posts))
         ),
       ])
     );
   }
+
+  frag.appendChild(el("main", { className: "wrap" }, children));
+  return frag;
+}
+
+/**
+ * 멤버 상세 프로필 및 기고글 내역 (#/members/:id)
+ * @param {any} ctx
+ * @param {string} memberId
+ * @returns {DocumentFragment}
+ */
+export function renderMemberDetailView({ lang, memberMap, categoryMap, posts }, memberId) {
+  const frag = document.createDocumentFragment();
+  const member = memberMap.get(memberId);
+
+  if (!member) {
+    frag.appendChild(
+      el("main", { className: "wrap" }, [
+        el("div", { className: "section-head" }, [
+          el("div", {}, [
+            el("div", { className: "eyebrow", text: "404 · Not Found" }),
+            el("h1", { className: "page-h1", text: t(lang, "members.notFound") }),
+          ]),
+        ]),
+        el("a", { className: "text-link", href: "#/members", text: t(lang, "members.returnList") }),
+      ])
+    );
+    return frag;
+  }
+
+  const authoredPosts = posts.filter((p) => Array.isArray(p.authorIds) && p.authorIds.includes(member.id));
+  const countText =
+    lang === "ko"
+      ? `총 ${authoredPosts.length}편의 기고글`
+      : `${authoredPosts.length} Authored ${authoredPosts.length === 1 ? "Article" : "Articles"}`;
+  const tags = pickLocalizedArray(member, "interests", lang);
+
+  frag.appendChild(
+    el("main", { className: "wrap" }, [
+      el("a", { className: "back-btn", href: "#/members", text: t(lang, "members.backList") }),
+      el("section", { className: "member-profile-box", "aria-labelledby": "member-name-heading" }, [
+        el("div", { className: "member-monogram-lg", "aria-hidden": "true", text: member.monogram }),
+        el("div", {}, [
+          el("div", { className: "tag", text: pickLocalized(member, "role", lang) }),
+          el("h1", { id: "member-name-heading", text: pickLocalized(member, "name", lang) }),
+          el("div", { className: "meta", text: pickLocalized(member, "affiliation", lang) }),
+          el("p", { className: "member-profile-bio", text: pickLocalized(member, "bio", lang) }),
+          el(
+            "div",
+            { className: "member-tags", style: "margin-bottom: 14px;" },
+            tags.map((tag) => el("span", { className: "member-tag", text: tag }))
+          ),
+          el("div", { className: "member-profile-meta-row" }, [
+            el("span", { text: countText }),
+            member.email ? el("span", { text: `· ${member.email}` }) : null,
+          ]),
+        ]),
+      ]),
+      el("section", { "aria-labelledby": "authored-heading" }, [
+        el("div", { className: "section-head" }, [
+          el("div", {}, [
+            el("div", { className: "eyebrow", text: "Authored Publications" }),
+            el("h2", {
+              id: "authored-heading",
+              text:
+                lang === "ko"
+                  ? `${pickLocalized(member, "name", "ko")}의 기고 내역`
+                  : `Articles by ${pickLocalized(member, "name", "en")}`,
+            }),
+          ]),
+          el("span", { className: "section-note", text: countText }),
+        ]),
+        el(
+          "div",
+          { className: "article-list" },
+          authoredPosts.length > 0
+            ? authoredPosts.map((p) => createArticleRow(p, lang, categoryMap, memberMap))
+            : [createEmptyBox(t(lang, "members.emptyAuthored"))]
+        ),
+      ]),
+    ])
+  );
 
   return frag;
 }
