@@ -18,12 +18,12 @@
     "titleEn": "CPG Inaugural Editorial: Toward an Enduring Joint Research Archive",
     "summaryKo": "세 명의 독립 연구자가 외부 플랫폼에 종속되지 않는 정적 학술 아카이브를 구축한 이유와 서술 원칙을 밝힙니다.",
     "summaryEn": "Why three independent researchers built a self-contained static academic archive and the editorial standards behind it.",
-    "bodyMdKo": "## 1. 기록의 수명과 형식\n\n디지털 매체에서 수많은 글이 빠르게 소비되지만, 수식 유도나 데이터 검증 과정을 온전히 보존하는 공간은 드뭅니다. 중부경은 외부 데이터베이스 없이 표준 JSON과 정적 문서만으로 10년 뒤에도 동일하게 열람 가능한 구조를 택했습니다.\n\n> 결론의 요약보다 결론에 도달하는 추론의 계단을 빠짐없이 남기는 것을 첫 번째 원칙으로 삼습니다.",
+    "bodyMdKo": "## 1\\. 기록의 수명과 형식\n\n디지털 매체에서 수많은 글이 빠르게 소비되지만, 수식 유도나 데이터 검증 과정을 온전히 보존하는 공간은 드뭅니다. 중부경은 외부 데이터베이스 없이 표준 JSON과 정적 문서만으로 10년 뒤에도 동일하게 열람 가능한 구조를 택했습니다.\n\n> 결론의 요약보다 결론에 도달하는 추론의 계단을 빠짐없이 남기는 것을 첫 번째 원칙으로 삼습니다.\n> 와우와우 실시간으로 글이 반영이 되잖아?\n\n여기도 글씨가 써지고\n --\n\n#### 마크다운 언어도 **되구만**\n\n# 글씨크게\n\n글씨 작게",
     "bodyMdEn": "## 1. Longevity and Form of Records\n\nWhile digital posts are consumed rapidly, spaces that faithfully preserve mathematical derivations and empirical verification remain rare. ChungPuGyeong adopts a pure static JSON architecture free from external database decay.\n\n> Our foremost principle is to preserve every step of reasoning rather than isolated conclusions.",
-    "bodyUpdatedAtKo": "2026-12-20T12:00:00Z",
+    "bodyUpdatedAtKo": "2026-12-21T15:21:26.404Z",
     "bodyUpdatedAtEn": "2026-12-20T12:30:00Z",
     "references": [],
-    "bodyPlainKo": "1. 기록의 수명과 형식 디지털 매체에서 수많은 글이 빠르게 소비되지만, 수식 유도나 데이터 검증 과정을 온전히 보존하는 공간은 드뭅니다. 중부경은 외부 데이터베이스 없이 표준 JSON과 정적 문서만으로 10년 뒤에도 동일하게 열람 가능한 구조를 택했습니다. 결론의 요약보다 결론에 도달하는 추론의 계단을 빠짐없이 남기는 것을 첫 번째 원칙으로 삼습니다.",
+    "bodyPlainKo": "1 . 기록의 수명과 형식 디지털 매체에서 수많은 글이 빠르게 소비되지만, 수식 유도나 데이터 검증 과정을 온전히 보존하는 공간은 드뭅니다. 중부경은 외부 데이터베이스 없이 표준 JSON과 정적 문서만으로 10년 뒤에도 동일하게 열람 가능한 구조를 택했습니다. 결론의 요약보다 결론에 도달하는 추론의 계단을 빠짐없이 남기는 것을 첫 번째 원칙으로 삼습니다. 와우와우 실시간으로 글이 반영이 되잖아? 여기도 글씨가 써지고 -- 마크다운 언어도 되구만 글씨크게 글씨 작게",
     "bodyPlainEn": "1. Longevity and Form of Records While digital posts are consumed rapidly, spaces that faithfully preserve mathematical derivations and empirical verification remain rare. ChungPuGyeong adopts a pure static JSON architecture free from external database decay. Our foremost principle is to preserve every step of reasoning rather than isolated conclusions."
   },
   {
