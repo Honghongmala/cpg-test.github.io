@@ -1,8 +1,6 @@
 // @ts-check
 /**
- * 중부경(CPG) 공통 UI 컴포넌트 및 안전 DOM 생성 유틸리티
- * - innerHTML 미사용으로 XSS 원천 차단
- * - 클릭형 카드 키보드 접근성(tabIndex=0, Enter/Space) 일괄 보장
+ * 중부경(CPG) 공통 UI 컴포넌트 및 안전 DOM 유틸리티 (innerHTML 미사용)
  */
 
 import { t, pickLocalized } from "./i18n.js";
@@ -44,7 +42,7 @@ export function el(tag, attrs = {}, children = []) {
 }
 
 /**
- * 클릭형 요소에 키보드(Enter / Space) 접근성 부여
+ * 클릭형 요소 키보드 접근성 부여
  * @param {HTMLElement} element
  * @param {() => void} onActivate
  * @param {string} [ariaLabel]
@@ -52,9 +50,7 @@ export function el(tag, attrs = {}, children = []) {
 export function makeKeyboardClickable(element, onActivate, ariaLabel) {
   element.tabIndex = 0;
   element.setAttribute("role", "link");
-  if (ariaLabel) {
-    element.setAttribute("aria-label", ariaLabel);
-  }
+  if (ariaLabel) element.setAttribute("aria-label", ariaLabel);
   element.addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest("a, button")) return;
     onActivate();
@@ -69,97 +65,44 @@ export function makeKeyboardClickable(element, onActivate, ariaLabel) {
 }
 
 /**
- * 작성자 ID 배열을 단독·공동·단체 표기 문자열로 포맷팅
- * @param {string[]} authorIds
- * @param {Map<string, any>} memberMap
- * @param {"ko" | "en"} lang
+ * 검색 색인용 마크다운 제거
+ * @param {string} md
  * @returns {string}
  */
-export function formatAuthorNames(authorIds, memberMap, lang) {
-  if (!Array.isArray(authorIds) || authorIds.length === 0) return "";
-  const names = authorIds
-    .map((id) => {
-      const m = memberMap.get(id);
-      return m ? pickLocalized(m, "name", lang) : id;
-    })
-    .filter(Boolean);
-
-  return lang === "en" ? names.join(", ") : names.join(" · ");
+export function stripMarkdown(md) {
+  return String(md || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[#>*_`|~\[\]()!$-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
- * 공통 게시글 카드 (.card.card-clickable) 생성
- * @param {Object} params
- * @param {any} params.post
- * @param {"ko" | "en"} params.lang
- * @param {Map<string, any>} params.categoryMap
- * @param {Map<string, any>} params.memberMap
- * @param {(postId: string) => void} params.onOpenPost
- * @returns {HTMLElement}
+ * 안전한 클립보드 복사 헬퍼
+ * @param {string} text
+ * @returns {Promise<void>}
  */
-export function createPostCard({ post, lang, categoryMap, memberMap, onOpenPost }) {
-  const category = categoryMap.get(post.categoryId);
-  const categoryName = category ? pickLocalized(category, "name", lang) : post.categoryId;
-  const title = pickLocalized(post, "title", lang);
-  const summary = pickLocalized(post, "summary", lang);
-  const authorLabel = formatAuthorNames(post.authorIds, memberMap, lang);
-
-  const card = el("article", { className: "card card-clickable" }, [
-    el("div", {}, [
-      el("div", { className: "card-meta" }, [
-        el("span", { className: "badge", text: categoryName }),
-        el("time", { datetime: post.date, text: post.date }),
-      ]),
-      el("h3", { className: "card-title", text: title }),
-      el("p", { className: "card-summary", text: summary }),
-    ]),
-    el("div", { className: "card-footer" }, [
-      el("span", { text: authorLabel }),
-    ]),
-  ]);
-
-  makeKeyboardClickable(card, () => onOpenPost(post.id), title);
-  return card;
-}
-
-/**
- * 섹션 헤더 (.section-header) 생성
- * @param {string} titleText
- * @param {{ label: string, onClick: () => void } | null} [action]
- * @returns {HTMLElement}
- */
-export function createSectionHeader(titleText, action = null) {
-  return el("div", { className: "section-header" }, [
-    el("h2", { className: "section-title", text: titleText }),
-    action
-      ? el("button", {
-          type: "button",
-          className: "text-link-btn",
-          text: action.label,
-          onClick: action.onClick,
-        })
-      : null,
-  ]);
-}
-
-/**
- * 빈 상태 박스 (.empty-box)
- * @param {string} message
- * @param {HTMLElement | null} [actionNode]
- */
-export function createEmptyBox(message, actionNode = null) {
-  return el("div", { className: "empty-box" }, [
-    el("p", { text: message, style: actionNode ? "margin: 0 0 0.85rem;" : "margin: 0;" }),
-    actionNode,
-  ]);
-}
-
-/**
- * 오류 상태 박스 (.error-box)
- * @param {string} message
- */
-export function createErrorBox(message) {
-  return el("div", { className: "error-box", role: "alert", text: message });
+export async function copyTextToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // fallback below
+    }
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand("copy");
+  } catch {
+    // ignore
+  }
+  document.body.removeChild(textarea);
 }
 
 /**
@@ -170,4 +113,106 @@ export function createErrorBox(message) {
 export function formatProgressStatus(progressStatus, lang) {
   const key = /** @type {any} */ (`progress.${progressStatus}`);
   return t(lang, key);
+}
+
+/**
+ * 게시글 배지 문자열 계산 (기존 journalType / subtopic 우선, 없으면 카테고리명)
+ * @param {any} post
+ * @param {Map<string, any>} categoryMap
+ * @param {"ko" | "en"} lang
+ * @param {boolean} [upperJournal]
+ * @returns {string}
+ */
+export function getPostBadge(post, categoryMap, lang, upperJournal = false) {
+  if (post.journalType) {
+    return `${upperJournal ? "TECHNOLOGY JOURNAL" : "Technology Journal"} · ${post.journalType}`;
+  }
+  if (post.subtopic) return String(post.subtopic);
+  const cat = categoryMap.get(post.categoryId);
+  return cat ? pickLocalized(cat, "name", lang) : String(post.categoryId || "");
+}
+
+/**
+ * 작성자 프로필 인라인 링크 노드 생성 (단독·공동 지원)
+ * @param {string[]} authorIds
+ * @param {Map<string, any>} memberMap
+ * @param {"ko" | "en"} lang
+ * @param {string} [fallbackName]
+ * @returns {DocumentFragment}
+ */
+export function createAuthorLinks(authorIds, memberMap, lang, fallbackName) {
+  const frag = document.createDocumentFragment();
+  const ids = Array.isArray(authorIds) ? authorIds.filter(Boolean) : [];
+  const sep = lang === "en" ? ", " : " · ";
+
+  if (ids.length === 0) {
+    frag.appendChild(el("span", { text: fallbackName || t(lang, "author.fallback") }));
+    return frag;
+  }
+
+  ids.forEach((id, idx) => {
+    if (idx > 0) frag.appendChild(document.createTextNode(sep));
+    const member = memberMap.get(id);
+    if (!member) {
+      frag.appendChild(el("span", { text: id }));
+      return;
+    }
+    frag.appendChild(
+      el("a", {
+        className: "author-link",
+        href: `#/members/${encodeURIComponent(member.id)}`,
+        text: pickLocalized(member, "name", lang),
+      })
+    );
+  });
+
+  return frag;
+}
+
+/**
+ * 기존 단일 HTML과 동일한 .article-row 행 생성
+ * @param {any} post
+ * @param {"ko" | "en"} lang
+ * @param {Map<string, any>} categoryMap
+ * @param {Map<string, any>} memberMap
+ * @returns {HTMLElement}
+ */
+export function createArticleRow(post, lang, categoryMap, memberMap) {
+  const badge = getPostBadge(post, categoryMap, lang, false);
+  const slug = post.slug || post.id;
+
+  return el("article", { className: "article-row" }, [
+    el("div", { className: "article-date" }, [
+      el("div", { text: post.date }),
+      el("div", { className: "article-author" }, [
+        createAuthorLinks(post.authorIds, memberMap, lang),
+      ]),
+    ]),
+    el("div", {}, [
+      el("div", { className: "tag", text: badge }),
+      el("h3", {}, [
+        el("a", {
+          href: `#/posts/${encodeURIComponent(slug)}`,
+          text: pickLocalized(post, "title", lang),
+        }),
+      ]),
+      el("p", { text: pickLocalized(post, "summary", lang) }),
+    ]),
+  ]);
+}
+
+/**
+ * 빈 상태 문구 (.empty-note)
+ * @param {string} message
+ */
+export function createEmptyBox(message) {
+  return el("p", { className: "empty-note", text: message });
+}
+
+/**
+ * 오류 안내 박스 (.error-box)
+ * @param {string} message
+ */
+export function createErrorBox(message) {
+  return el("div", { className: "error-box", role: "alert", text: message });
 }
