@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="ko" data-theme="light">
 <head>
+  if (finalLang === "en") {
+  setTimeout(function () {
+    if (!document.documentElement.dataset.i18nReady) {
+      document.documentElement.dataset.i18nReady = "1";
+    }
+  }, 1500);
+}
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="중부경 (CPG) — 으나니를 사랑하자." />
