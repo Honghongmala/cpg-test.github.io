@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>대학 · 기관 UI 엠블럼 배너 제작기</title>
+  <script>
+    // 첫 페인트 전에 부모(또는 localStorage) 테마를 동기 적용하고 초기 전환 애니메이션 차단
+    (function () {
+      var docEl = document.documentElement;
+      docEl.classList.add('is-init');
+      try {
+        var theme = null;
+        if (window.parent && window.parent !== window) {
+          theme = window.parent.document.documentElement.dataset.theme;
+        }
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = localStorage.getItem('cpg_theme') || localStorage.getItem('cpg-theme');
+        }
+        if (theme === 'dark' || theme === 'light') {
+          docEl.setAttribute('data-theme', theme);
+        }
+      } catch (e) { /* 교차 출처/저장소 제한 무시 */ }
+    })();
+  </script>
   <style>
     :root {
       --slot-count: 3;
@@ -54,6 +73,16 @@
       --err-bg: rgba(224, 60, 49, 0.14);
       --err-border: #E05249;
       color-scheme: dark;
+    }
+
+    html {
+      background-color: var(--bg);
+    }
+
+    .is-init *,
+    .is-init *::before,
+    .is-init *::after {
+      transition: none !important;
     }
 
     * {
@@ -134,6 +163,7 @@
     }
 
     .panel img {
+      display: none;
       width: 68%;
       height: 68%;
       object-fit: contain;
@@ -947,8 +977,6 @@
       dl.appendChild(frag);
     }
 
-    rebuildPantoneDatalist();
-
     // 2. 전체 팬톤 공식 라이브러리 이중 CDN 로드
     const PMS_CACHE_KEY = 'pantone_full_cache_v2';
     const PMS_SOURCES = [
@@ -988,6 +1016,31 @@
         suffix: 'TCX'
       }
     ];
+
+    function hydratePantoneCacheSync() {
+      try {
+        const cached = localStorage.getItem(PMS_CACHE_KEY);
+        if (!cached) return false;
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.exact && Object.keys(parsed.exact).length > 1000) {
+          Object.assign(PANTONE_DB, parsed.db || {});
+          Object.assign(PANTONE_EXACT, parsed.exact || {});
+          return true;
+        }
+      } catch (e) { /* 무시 */ }
+      return false;
+    }
+
+    function updatePantoneBadge(isLoaded) {
+      const badge = document.getElementById('pms-badge');
+      if (!badge) return;
+      const total = Object.keys(PANTONE_EXACT).length;
+      if (isLoaded) {
+        badge.textContent = `PANTONE ${total.toLocaleString()}종 로드됨`;
+      } else {
+        badge.textContent = `PANTONE ${total.toLocaleString()}종 내장`;
+      }
+    }
 
     async function fetchWithFallback(urls) {
       for (const url of urls) {
@@ -1044,22 +1097,20 @@
       }
     }
 
-    async function loadFullPantoneLibrary() {
-      const badge = document.getElementById('pms-badge');
-      try {
-        const cached = localStorage.getItem(PMS_CACHE_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && parsed.exact && Object.keys(parsed.exact).length > 1000) {
-            Object.assign(PANTONE_DB, parsed.db || {});
-            Object.assign(PANTONE_EXACT, parsed.exact || {});
-            rebuildPantoneDatalist();
-            if (badge) badge.textContent = `PANTONE ${Object.keys(PANTONE_EXACT).length.toLocaleString()}종 로드됨`;
-            refreshAllPantoneStatuses();
-            return;
-          }
+    async function loadFullPantoneLibrary(alreadyHydrated) {
+      if (alreadyHydrated) {
+        updatePantoneBadge(true);
+        return;
+      }
+
+      // CDN 로드 전 미등록 상태였던 슬롯만 추후 자동 반영해 초기 색상 깜빡임 방지
+      const unresolvedSlots = new Set();
+      for (let i = 0; i < activeCount; i++) {
+        const val = (slots[i].pantone || '').trim();
+        if (val && !val.startsWith('≈') && !resolvePantoneInput(val)) {
+          unresolvedSlots.add(i);
         }
-      } catch (e) { /* 무시 */ }
+      }
 
       try {
         const results = await Promise.allSettled(
@@ -1072,15 +1123,15 @@
         });
         rebuildPantoneDatalist();
         const total = Object.keys(PANTONE_EXACT).length;
-        if (badge) badge.textContent = `PANTONE ${total.toLocaleString()}종 로드됨`;
-        refreshAllPantoneStatuses();
+        updatePantoneBadge(total > 1000);
+        refreshAllPantoneStatuses(unresolvedSlots);
         try {
           if (total > 1000) {
             localStorage.setItem(PMS_CACHE_KEY, JSON.stringify({ db: PANTONE_DB, exact: PANTONE_EXACT }));
           }
         } catch (e) { /* 무시 */ }
       } catch (e) {
-        if (badge) badge.textContent = `PANTONE ${Object.keys(PANTONE_EXACT).length}종 내장`;
+        updatePantoneBadge(false);
       }
     }
 
@@ -1241,8 +1292,8 @@
       try {
         localStorage.removeItem(STATE_STORAGE_KEY);
       } catch (e) { /* 무시 */ }
-      applyLayoutUI();
-      setSlotCount(3);
+      applyLayoutUI(false);
+      setSlotCount(3, true);
       showToast('기본 설정(3:1.54 비율)으로 초기화되었습니다.');
     }
 
@@ -1251,7 +1302,7 @@
       return Number.isInteger(n) ? String(n) : Number(n.toFixed(2)).toString();
     }
 
-    function applyLayoutUI() {
+    function applyLayoutUI(shouldNotify = true) {
       const bannerEl = document.getElementById('banner');
       const w = layoutState.aspectW;
       const h = layoutState.aspectH;
@@ -1260,8 +1311,10 @@
 
       bannerEl.style.aspectRatio = `${w} / ${h}`;
       if (isPortrait) {
-        bannerEl.style.width = 'auto';
-        bannerEl.style.height = 'min(64vh, 580px)';
+        // vh 대신 비율 기반 max-width로 제한해 iframe 높이↔ResizeObserver 피드백 루프 차단
+        const maxPortraitW = 560 * (w / h);
+        bannerEl.style.width = `min(100%, ${maxPortraitW.toFixed(2)}px)`;
+        bannerEl.style.height = 'auto';
         bannerEl.style.maxWidth = '100%';
       } else {
         bannerEl.style.width = '100%';
@@ -1294,7 +1347,7 @@
       const chInput = document.getElementById('custom-h');
       if (document.activeElement !== cwInput) cwInput.value = formatNum(w);
       if (document.activeElement !== chInput) chInput.value = formatNum(h);
-      notifyResize();
+      if (shouldNotify) notifyResize();
     }
 
     function applyRatioPreset(presetKey, w, h) {
@@ -1516,7 +1569,7 @@
     }
 
     // 7. 칸 개수 변경 및 전체 UI 렌더링
-    function setSlotCount(count) {
+    function setSlotCount(count, shouldNotify = true) {
       activeCount = Math.min(5, Math.max(2, count));
       document.documentElement.style.setProperty('--slot-count', activeCount);
 
@@ -1527,7 +1580,7 @@
       renderBanner();
       renderSlotControls();
       saveStateToStorage();
-      notifyResize();
+      if (shouldNotify) notifyResize();
     }
 
     function renderBanner() {
@@ -1544,6 +1597,7 @@
 
         const img = document.createElement('img');
         img.id = `img-${i}`;
+        img.style.display = 'none';
         img.alt = `${slot.name || `${i + 1}번 기관`} 엠블럼`;
 
         const placeholder = document.createElement('span');
@@ -1683,13 +1737,14 @@
       }
     }
 
-    function refreshAllPantoneStatuses() {
+    function refreshAllPantoneStatuses(unresolvedSlots) {
       for (let i = 0; i < activeCount; i++) {
         const currentVal = slots[i].pantone;
-        if (currentVal && !currentVal.startsWith('≈')) {
+        if (unresolvedSlots && unresolvedSlots.has(i) && currentVal && !currentVal.startsWith('≈')) {
           const resolved = resolvePantoneInput(currentVal);
           if (resolved) {
             applyColorToSlot(i, resolved.hex, 'pantone', resolved.code);
+            continue;
           }
         }
         updatePantoneStatusUI(i, slots[i].pantone);
@@ -2091,22 +2146,28 @@
 
     // 11. CPG playground.js iframe 연동 (다크모드 · 높이 동기화)
     let lastSentHeight = 0;
+    let resizeRaf = null;
+    let isInitializing = true;
 
     function notifyResize() {
-      if (window.parent === window) return;
-      const ws = document.querySelector('.workspace');
-      if (!ws) return;
-      const bodyStyle = window.getComputedStyle(document.body);
-      const padTop = parseFloat(bodyStyle.paddingTop) || 0;
-      const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
-      const height = Math.ceil(ws.getBoundingClientRect().height + padTop + padBottom + 2);
-      if (height === lastSentHeight) return;
-      lastSentHeight = height;
+      if (isInitializing || window.parent === window) return;
+      if (resizeRaf !== null) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        const ws = document.querySelector('.workspace');
+        if (!ws) return;
+        const bodyStyle = window.getComputedStyle(document.body);
+        const padTop = parseFloat(bodyStyle.paddingTop) || 0;
+        const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+        const height = Math.ceil(ws.getBoundingClientRect().height + padTop + padBottom + 2);
+        if (height === lastSentHeight) return;
+        lastSentHeight = height;
 
-      const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
-      try {
-        window.parent.postMessage({ type: 'cpg:resize', height }, targetOrigin);
-      } catch (e) { /* 무시 */ }
+        const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
+        try {
+          window.parent.postMessage({ type: 'cpg:resize', height }, targetOrigin);
+        } catch (e) { /* 무시 */ }
+      });
     }
 
     window.addEventListener('message', (e) => {
@@ -2122,15 +2183,6 @@
       }
     });
 
-    try {
-      if (window.parent && window.parent !== window) {
-        const parentTheme = window.parent.document?.documentElement?.dataset?.theme;
-        if (parentTheme === 'dark' || parentTheme === 'light') {
-          document.documentElement.dataset.theme = parentTheme;
-        }
-      }
-    } catch (e) { /* 무시 */ }
-
     if (typeof ResizeObserver !== 'undefined') {
       const wsEl = document.querySelector('.workspace');
       if (wsEl) {
@@ -2139,11 +2191,24 @@
       }
     }
 
-    // 초기화 실행
+    // 초기화 실행 (캐시 복원 → 레이아웃/슬롯 동기 렌더 → 단일 높이 통지 → 전환 복구)
+    const pantoneHydrated = hydratePantoneCacheSync();
+    rebuildPantoneDatalist();
     restoreStateFromStorage();
-    applyLayoutUI();
-    setSlotCount(activeCount);
-    loadFullPantoneLibrary();
+    applyLayoutUI(false);
+    setSlotCount(activeCount, false);
+    if (pantoneHydrated) updatePantoneBadge(true);
+
+    isInitializing = false;
+    notifyResize();
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.remove('is-init');
+      });
+    });
+
+    loadFullPantoneLibrary(pantoneHydrated);
   </script>
 </body>
 </html>
