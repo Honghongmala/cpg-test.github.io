@@ -55,7 +55,7 @@
     "id": "2026-12-22-001-ffwtjk",
     "status": "published",
     "progressStatus": "planned",
-    "featured": false,
+    "featured": true,
     "date": "2026-12-22",
     "categoryId": "physics",
     "authorIds": [
