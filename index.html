@@ -90,6 +90,13 @@
 
   <!-- 6. 애플리케이션 진입점 (ES Module) -->
   <script type="module" src="./assets/app.js"></script>
+<style>
+  #app:empty { min-height: 70vh; }
+  html[data-lang="en"]:not([data-i18n-ready="1"]) header,
+  html[data-lang="en"]:not([data-i18n-ready="1"]) footer {
+    visibility: hidden;
+  }
+</style>
 </head>
 <body>
   <a href="#app" class="skip-link" id="skipLink">본문으로 바로가기</a>
