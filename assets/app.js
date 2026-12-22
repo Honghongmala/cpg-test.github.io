@@ -1,8 +1,9 @@
 // @ts-check
 /**
  * 중부경(CPG) 공개 사이트 SPA 컨트롤러
- * - 기존 해시 라우팅(#/) 100% 유지 + 초기 진입 시 ?page/?post/?category/?author/?lang 호환
- * - ./data/*.json(members, categories, published-posts) 우선 로드, 실패 시 내장 기본 데이터 폴백
+ * - 기존 해시 라우팅(#/) 유지 + 초기 진입 시 ?page/?post/?category/?author/?lang 호환
+ * - ./data/*.json(members, categories, published-posts) 완료 후 #app 1회 렌더 (초기 깜빡임 방지)
+ * - 실패 또는 2초 타임아웃 시 내장 기본 데이터(DEFAULT_*)로 안전 폴백
  */
 
 import { t, pickLocalized } from "./i18n.js";
@@ -43,6 +44,8 @@ const STORAGE_KEYS = Object.freeze({
   LEGACY_THEME: "cpg-theme",
 });
 
+const DATA_FETCH_TIMEOUT_MS = 2000;
+
 const root = document.documentElement;
 
 const store = {
@@ -71,6 +74,7 @@ rebuildMaps();
 /** @type {"ko" | "en"} */
 let currentLang = root.dataset.lang === "en" ? "en" : "ko";
 let currentRoute = resolveInitialRoute();
+let isReady = false;
 /** @type {(() => void) | null} */
 let activeCleanup = null;
 
@@ -114,6 +118,38 @@ function parseRoute(routeStr) {
   return { path: cleanPath, params };
 }
 
+/**
+ * 현재 라우트에 대응하는 상단 네비게이션 ID 계산
+ * @param {string} routeStr
+ * @param {boolean} useStorePosts
+ * @returns {string}
+ */
+function resolveActiveNav(routeStr, useStorePosts) {
+  const { path } = parseRoute(routeStr);
+  if (path === "/" || path === "") return "home";
+  if (path === "/about") return "about";
+  if (path === "/members" || path.startsWith("/members/")) return "members";
+  if (path === "/playground" || path.startsWith("/playground/")) return "playground";
+  if (path === "/fields") return "fields";
+  if (path === "/journal") return "journal";
+  if (path === "/publications") return "publications";
+  if (path === "/projects") return "projects";
+  if (path === "/baseball") return "baseball";
+  if (path === "/contact") return "contact";
+  if (path.startsWith("/posts/")) {
+    if (!useStorePosts) return "";
+    const slug = decodeURIComponent(path.replace("/posts/", "").replace(/\/$/, ""));
+    const post = store.posts.find((p) => p.slug === slug || p.id === slug);
+    if (!post) return "publications";
+    return post.categoryId === "technology"
+      ? "journal"
+      : post.categoryId === "baseball"
+      ? "baseball"
+      : "publications";
+  }
+  return "home";
+}
+
 function closeDrawers() {
   const mobileNav = document.getElementById("mobileNav");
   const menuBtn = document.getElementById("menuBtn");
@@ -140,7 +176,11 @@ function navigateTo(targetHref) {
   }
   closeDrawers();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  renderApp();
+  if (isReady) {
+    renderApp();
+  } else {
+    renderNavigation(resolveActiveNav(currentRoute, false));
+  }
 }
 
 /**
@@ -188,6 +228,8 @@ function updateStaticUI() {
   if (footerPlayground) footerPlayground.textContent = t(currentLang, "footer.playground");
   if (footerArchive) footerArchive.textContent = t(currentLang, "footer.archive");
   if (footerContact) footerContact.textContent = t(currentLang, "footer.contact");
+
+  root.dataset.i18nReady = "1";
 }
 
 function renderApp() {
@@ -422,46 +464,60 @@ function renderSearchResults(rawQuery) {
 }
 
 /**
- * org.github.io 정적 JSON 데이터 로드 (방어적 published 필터링 포함)
+ * 개별 JSON fetch 안전 래퍼 (한 파일의 실패·파싱 오류가 다른 파일에 번지지 않도록 격리)
+ * @param {string} url
+ * @param {AbortSignal | undefined} signal
+ * @returns {Promise<{ ok: boolean, data: any }>}
+ */
+async function fetchJsonSafe(url, signal) {
+  try {
+    const res = await fetch(url, signal ? { signal } : undefined);
+    if (!res.ok) return { ok: false, data: null };
+    const data = await res.json();
+    return { ok: true, data };
+  } catch {
+    return { ok: false, data: null };
+  }
+}
+
+/**
+ * org.github.io 정적 JSON 데이터 로드 (타임아웃 폴백 + 방어적 published 필터링)
  */
 async function loadArchiveData() {
-  const [membersRes, categoriesRes, postsRes] = await Promise.allSettled([
-    fetch("./data/members.json"),
-    fetch("./data/categories.json"),
-    fetch("./data/published-posts.json"),
-  ]);
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), DATA_FETCH_TIMEOUT_MS) : null;
 
-  let changed = false;
+  try {
+    const [membersRes, categoriesRes, postsRes] = await Promise.all([
+      fetchJsonSafe("./data/members.json", controller?.signal),
+      fetchJsonSafe("./data/categories.json", controller?.signal),
+      fetchJsonSafe("./data/published-posts.json", controller?.signal),
+    ]);
 
-  if (membersRes.status === "fulfilled" && membersRes.value.ok) {
-    const rawMembers = await membersRes.value.json();
-    if (Array.isArray(rawMembers) && rawMembers.length > 0) {
-      store.members = rawMembers.map((m, i) => normalizeMember(m, i));
+    let changed = false;
+
+    if (membersRes.ok && Array.isArray(membersRes.data) && membersRes.data.length > 0) {
+      store.members = membersRes.data.map((m, i) => normalizeMember(m, i));
       changed = true;
     }
-  }
 
-  if (categoriesRes.status === "fulfilled" && categoriesRes.value.ok) {
-    const rawCategories = await categoriesRes.value.json();
-    if (Array.isArray(rawCategories) && rawCategories.length > 0) {
-      store.categories = rawCategories.map((c, i) => normalizeCategory(c, i));
+    if (categoriesRes.ok && Array.isArray(categoriesRes.data) && categoriesRes.data.length > 0) {
+      store.categories = categoriesRes.data.map((c, i) => normalizeCategory(c, i));
       changed = true;
     }
-  }
 
-  if (postsRes.status === "fulfilled" && postsRes.value.ok) {
-    const rawPosts = await postsRes.value.json();
-    if (Array.isArray(rawPosts)) {
-      store.posts = rawPosts
+    if (postsRes.ok && Array.isArray(postsRes.data)) {
+      store.posts = postsRes.data
         .filter((p) => p && (p.status === undefined || p.status === "published"))
         .map(normalizePost);
       changed = true;
     }
-  }
 
-  if (changed) {
-    rebuildMaps();
-    renderApp();
+    if (changed) {
+      rebuildMaps();
+    }
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
 }
 
@@ -498,7 +554,12 @@ function bindEvents() {
     } catch {
       // ignore
     }
-    renderApp();
+    if (isReady) {
+      renderApp();
+    } else {
+      updateStaticUI();
+      renderNavigation(resolveActiveNav(currentRoute, false));
+    }
     const input = /** @type {HTMLInputElement | null} */ (document.getElementById("searchInput"));
     if (input && input.value.trim()) renderSearchResults(input.value);
   });
@@ -541,14 +602,18 @@ function bindEvents() {
       currentRoute = nextRoute;
       closeDrawers();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      renderApp();
+      if (isReady) {
+        renderApp();
+      } else {
+        renderNavigation(resolveActiveNav(currentRoute, false));
+      }
     }
   });
 
   window.addEventListener(
     "load",
     () => {
-      if (parseRoute(currentRoute).path.startsWith("/posts/")) {
+      if (isReady && parseRoute(currentRoute).path.startsWith("/posts/")) {
         renderApp();
       }
     },
@@ -556,8 +621,16 @@ function bindEvents() {
   );
 }
 
+// 헤더·푸터·네비는 JSON과 무관하므로 즉시 동기 렌더하고, #app은 JSON 로드 후 1회만 렌더
+updateStaticUI();
+renderNavigation(resolveActiveNav(currentRoute, false));
 bindEvents();
-renderApp();
-loadArchiveData().catch(() => {
-  // ./data/*.json이 없는 로컬 preview 환경에서는 기본 데이터로 조용히 유지
-});
+
+loadArchiveData()
+  .catch(() => {
+    // ./data/*.json이 없는 로컬 preview 환경에서는 기본 데이터로 조용히 유지
+  })
+  .finally(() => {
+    isReady = true;
+    renderApp();
+  });
