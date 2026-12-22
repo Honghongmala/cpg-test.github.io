@@ -331,6 +331,7 @@ function renderApp() {
   }
 
   app.replaceChildren(viewFrag);
+  root.dataset.appReady = "1";
   document.title = pageTitle;
   renderNavigation(activeNav);
   updateStaticUI();
