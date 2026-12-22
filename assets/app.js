@@ -2,8 +2,8 @@
 /**
  * 중부경(CPG) 공개 사이트 SPA 컨트롤러
  * - 기존 해시 라우팅(#/) 유지 + 초기 진입 시 ?page/?post/?category/?author/?lang 호환
- * - ./data/*.json(members, categories, published-posts) 완료 후 #app 1회 렌더 (초기 깜빡임 방지)
- * - 실패 또는 2초 타임아웃 시 내장 기본 데이터(DEFAULT_*)로 안전 폴백
+ * - 같은 탭 F5 시 직전 JSON 캐시(sessionStorage)로 즉시 렌더, 백그라운드 변경분만 재렌더
+ * - 캐시가 없는 첫 진입은 ./data/*.json 완료 후 #app 1회 렌더 (실패·2초 타임아웃 시 DEFAULT_* 폴백)
  */
 
 import { t, pickLocalized } from "./i18n.js";
@@ -42,6 +42,7 @@ const STORAGE_KEYS = Object.freeze({
   THEME: "cpg_theme",
   LEGACY_LANG: "cpg-lang",
   LEGACY_THEME: "cpg-theme",
+  ARCHIVE_CACHE: "cpg_archive_cache_v1",
 });
 
 const DATA_FETCH_TIMEOUT_MS = 2000;
@@ -70,6 +71,63 @@ function rebuildMaps() {
   store.categoryMap = new Map(store.categories.map((c) => [c.id, c]));
 }
 rebuildMaps();
+
+const rawArchive = {
+  /** @type {any[] | null} */
+  members: null,
+  /** @type {any[] | null} */
+  categories: null,
+  /** @type {any[] | null} */
+  posts: null,
+};
+let cachedSig = "";
+
+/**
+ * draft가 캐시나 화면에 섞이지 않도록 방어적 published 필터링
+ * @param {any[]} rawPosts
+ * @returns {any[]}
+ */
+function sanitizePosts(rawPosts) {
+  return rawPosts.filter((p) => p && (p.status === undefined || p.status === "published"));
+}
+
+/**
+ * 같은 탭 내 F5 시 직전 JSON 스냅샷을 즉시 복원 (빈 화면 대기 제거)
+ * @returns {boolean}
+ */
+function hydrateArchiveCache() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEYS.ARCHIVE_CACHE);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return false;
+
+    let applied = false;
+    if (Array.isArray(parsed.members) && parsed.members.length > 0) {
+      rawArchive.members = parsed.members;
+      store.members = parsed.members.map((m, i) => normalizeMember(m, i));
+      applied = true;
+    }
+    if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+      rawArchive.categories = parsed.categories;
+      store.categories = parsed.categories.map((c, i) => normalizeCategory(c, i));
+      applied = true;
+    }
+    if (Array.isArray(parsed.posts)) {
+      const cleanPosts = sanitizePosts(parsed.posts);
+      rawArchive.posts = cleanPosts;
+      store.posts = cleanPosts.map(normalizePost);
+      applied = true;
+    }
+    if (applied) {
+      rebuildMaps();
+      cachedSig = JSON.stringify(rawArchive);
+    }
+    return applied;
+  } catch {
+    return false;
+  }
+}
 
 /** @type {"ko" | "en"} */
 let currentLang = root.dataset.lang === "en" ? "en" : "ko";
@@ -482,7 +540,8 @@ async function fetchJsonSafe(url, signal) {
 }
 
 /**
- * org.github.io 정적 JSON 데이터 로드 (타임아웃 폴백 + 방어적 published 필터링)
+ * org.github.io 정적 JSON 데이터 로드 (타임아웃 폴백 + 변경 감지)
+ * @returns {Promise<boolean>} 캐시·기존 상태와 실제 데이터가 달라졌는지 여부
  */
 async function loadArchiveData() {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -498,25 +557,37 @@ async function loadArchiveData() {
     let changed = false;
 
     if (membersRes.ok && Array.isArray(membersRes.data) && membersRes.data.length > 0) {
+      rawArchive.members = membersRes.data;
       store.members = membersRes.data.map((m, i) => normalizeMember(m, i));
       changed = true;
     }
 
     if (categoriesRes.ok && Array.isArray(categoriesRes.data) && categoriesRes.data.length > 0) {
+      rawArchive.categories = categoriesRes.data;
       store.categories = categoriesRes.data.map((c, i) => normalizeCategory(c, i));
       changed = true;
     }
 
     if (postsRes.ok && Array.isArray(postsRes.data)) {
-      store.posts = postsRes.data
-        .filter((p) => p && (p.status === undefined || p.status === "published"))
-        .map(normalizePost);
+      const cleanPosts = sanitizePosts(postsRes.data);
+      rawArchive.posts = cleanPosts;
+      store.posts = cleanPosts.map(normalizePost);
       changed = true;
     }
 
-    if (changed) {
-      rebuildMaps();
+    if (!changed) return false;
+
+    const nextSig = JSON.stringify(rawArchive);
+    if (nextSig === cachedSig) return false;
+
+    cachedSig = nextSig;
+    rebuildMaps();
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.ARCHIVE_CACHE, nextSig);
+    } catch {
+      // 시크릿 모드 저장 제한·용량 초과 무시
     }
+    return true;
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
@@ -622,16 +693,27 @@ function bindEvents() {
   );
 }
 
-// 헤더·푸터·네비는 JSON과 무관하므로 즉시 동기 렌더하고, #app은 JSON 로드 후 1회만 렌더
+// 같은 탭 F5 시 직전 JSON 캐시로 즉시 렌더하고, 백그라운드에서 변경분만 재렌더
+const hasCache = hydrateArchiveCache();
 updateStaticUI();
-renderNavigation(resolveActiveNav(currentRoute, false));
+renderNavigation(resolveActiveNav(currentRoute, hasCache));
 bindEvents();
 
+if (hasCache) {
+  isReady = true;
+  renderApp();
+}
+
 loadArchiveData()
-  .catch(() => {
-    // ./data/*.json이 없는 로컬 preview 환경에서는 기본 데이터로 조용히 유지
+  .then((didChange) => {
+    if (!isReady || didChange) {
+      isReady = true;
+      renderApp();
+    }
   })
-  .finally(() => {
-    isReady = true;
-    renderApp();
+  .catch(() => {
+    if (!isReady) {
+      isReady = true;
+      renderApp();
+    }
   });
