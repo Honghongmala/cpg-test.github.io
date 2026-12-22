@@ -2,6 +2,9 @@
 import { t, pickLocalized } from "../i18n.js";
 import { el, createAuthorLinks, createEmptyBox } from "../components.js";
 
+const LOADING_DELAY_MS = 200;
+const REVEAL_TIMEOUT_MS = 1500;
+
 /**
  * 허용된 URL 확인 (상대 경로 또는 http/https; javascript:, data:, // 차단)
  * @param {unknown} url
@@ -286,7 +289,7 @@ export function renderPlaygroundAppView({ lang, playgroundApps, memberMap }, slu
 
   const statusSpan = el("span", {
     id: "playgroundStatus",
-    text: ` · ${loadingText}`,
+    text: "",
   });
   statusSpan.dataset.loadingText = loadingText;
 
@@ -384,7 +387,7 @@ function measureContentHeight(doc) {
 }
 
 /**
- * 동일 출처 iframe 높이·테마 자동 동기화, 초기화·전체화면 제어 연결 및 해제 클로저 반환
+ * 동일 출처 iframe 높이·테마 자동 동기화, 깜빡임 없는 페이드인, 초기화·전체화면 제어 및 해제 클로저 반환
  * @returns {() => void}
  */
 export function mountPlaygroundIframe() {
@@ -402,7 +405,61 @@ export function mountPlaygroundIframe() {
   let resizeObserver = null;
   /** @type {MutationObserver | null} */
   let themeObserver = null;
+  /** @type {number | null} */
+  let loadingTimer = null;
+  /** @type {number | null} */
+  let revealTimer = null;
+  /** @type {number | null} */
+  let raf1 = null;
+  /** @type {number | null} */
+  let raf2 = null;
   let lastHeight = 0;
+  let isLoaded = false;
+
+  const clearTimers = () => {
+    if (loadingTimer !== null) {
+      window.clearTimeout(loadingTimer);
+      loadingTimer = null;
+    }
+    if (revealTimer !== null) {
+      window.clearTimeout(revealTimer);
+      revealTimer = null;
+    }
+    if (raf1 !== null) {
+      window.cancelAnimationFrame(raf1);
+      raf1 = null;
+    }
+    if (raf2 !== null) {
+      window.cancelAnimationFrame(raf2);
+      raf2 = null;
+    }
+  };
+
+  const markReady = () => {
+    if (revealTimer !== null) {
+      window.clearTimeout(revealTimer);
+      revealTimer = null;
+    }
+    iframe.dataset.ready = "1";
+  };
+
+  const clearStatus = () => {
+    if (loadingTimer !== null) {
+      window.clearTimeout(loadingTimer);
+      loadingTimer = null;
+    }
+    if (statusEl) statusEl.textContent = "";
+  };
+
+  const startPendingTimers = () => {
+    clearTimers();
+    loadingTimer = window.setTimeout(() => {
+      if (!isLoaded && statusEl?.dataset.loadingText) {
+        statusEl.textContent = ` · ${statusEl.dataset.loadingText}`;
+      }
+    }, LOADING_DELAY_MS);
+    revealTimer = window.setTimeout(markReady, REVEAL_TIMEOUT_MS);
+  };
 
   /** @param {number} raw */
   const applyHeight = (raw) => {
@@ -411,10 +468,6 @@ export function mountPlaygroundIframe() {
     if (next === lastHeight) return;
     lastHeight = next;
     iframe.style.height = `${next}px`;
-  };
-
-  const clearStatus = () => {
-    if (statusEl) statusEl.textContent = "";
   };
 
   const syncHeight = () => {
@@ -439,9 +492,10 @@ export function mountPlaygroundIframe() {
   };
 
   const handleLoad = () => {
+    isLoaded = true;
     clearStatus();
-    syncHeight();
     sendTheme();
+    syncHeight();
     try {
       const doc = iframe.contentDocument;
       if (doc?.body && typeof ResizeObserver !== "undefined") {
@@ -452,6 +506,16 @@ export function mountPlaygroundIframe() {
     } catch {
       // ignore
     }
+    // cpg:theme·높이 조정이 1프레임 이상 반영된 뒤 페이드인
+    if (raf1 !== null) window.cancelAnimationFrame(raf1);
+    if (raf2 !== null) window.cancelAnimationFrame(raf2);
+    raf1 = window.requestAnimationFrame(() => {
+      raf1 = null;
+      raf2 = window.requestAnimationFrame(() => {
+        raf2 = null;
+        markReady();
+      });
+    });
   };
 
   /** @param {MessageEvent} e */
@@ -474,11 +538,11 @@ export function mountPlaygroundIframe() {
   };
 
   const handleReload = () => {
+    isLoaded = false;
     lastHeight = 0;
-    iframe.style.height = "";
-    if (statusEl?.dataset.loadingText) {
-      statusEl.textContent = ` · ${statusEl.dataset.loadingText}`;
-    }
+    delete iframe.dataset.ready;
+    if (statusEl) statusEl.textContent = "";
+    startPendingTimers();
     try {
       if (iframe.contentWindow && iframe.contentWindow.location.href !== "about:blank") {
         iframe.contentWindow.location.reload();
@@ -535,6 +599,8 @@ export function mountPlaygroundIframe() {
     });
   }
 
+  startPendingTimers();
+
   // 캐시로 인해 load 이벤트가 이미 끝난 경우 즉시 동기화
   try {
     const doc = iframe.contentDocument;
@@ -551,6 +617,7 @@ export function mountPlaygroundIframe() {
   }
 
   return () => {
+    clearTimers();
     resizeObserver?.disconnect();
     themeObserver?.disconnect();
     resizeObserver = null;
