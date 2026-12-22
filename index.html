@@ -91,11 +91,33 @@
   <!-- 6. 애플리케이션 진입점 (ES Module) -->
   <script type="module" src="./assets/app.js"></script>
 <style>
-  #app:empty { min-height: 70vh; }
-  html[data-lang="en"]:not([data-i18n-ready="1"]) header,
-  html[data-lang="en"]:not([data-i18n-ready="1"]) footer {
-    visibility: hidden;
-  }
+ <style>
+    /* 1. 세로 스크롤바 공간을 항상 예약 → 헤더·본문 좌우 흔들림(CLS) 차단 */
+    html {
+      scrollbar-gutter: stable;
+    }
+
+    /* 2. 데이터 로드 전 #app 높이 강제 확보 (공백에 깨지는 :empty 대신 속성 사용) */
+    html:not([data-app-ready="1"]) #app {
+      min-height: 100vh;
+    }
+
+    /* 3. 짧은 페이지에서도 푸터를 화면 하단에 고정 */
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #app {
+      flex: 1 0 auto;
+    }
+
+    /* 4. 영문 모드 초기 한글 헤더·푸터 노출 방지 */
+    html[data-lang="en"]:not([data-i18n-ready="1"]) header,
+    html[data-lang="en"]:not([data-i18n-ready="1"]) footer {
+      visibility: hidden;
+    }
+  </style>
 </style>
 </head>
 <body>
