@@ -959,7 +959,12 @@
       }
     });
 
-    function rebuildPantoneDatalist() {
+    // datalist는 초기 렌더를 막지 않도록 PANTONE 입력칸 포커스 시 1회만 생성
+    let pantoneDatalistDirty = true;
+
+    function ensurePantoneDatalist() {
+      if (!pantoneDatalistDirty) return;
+      pantoneDatalistDirty = false;
       const dl = document.getElementById('pantone-list');
       if (!dl) return;
       const frag = document.createDocumentFragment();
@@ -1121,7 +1126,10 @@
             ingestPantoneRecords(res.value, PMS_SOURCES[idx].suffix);
           }
         });
-        rebuildPantoneDatalist();
+        pantoneDatalistDirty = true;
+        if (document.activeElement?.id?.startsWith('pantone-')) {
+          ensurePantoneDatalist();
+        }
         const total = Object.keys(PANTONE_EXACT).length;
         updatePantoneBadge(total > 1000);
         refreshAllPantoneStatuses(unresolvedSlots);
@@ -1556,7 +1564,15 @@
           slot.processedSrc = dataUrl;
           currentImg.classList.remove('white-logo-fallback');
           currentImg.src = dataUrl;
+        } else if (err && err.message === 'load_error') {
+          // 파일 자체가 없거나 로드 실패 시 같은 URL 재요청(중복 404) 없이 즉시 자리표시자 노출
+          slot.processedSrc = null;
+          currentImg.classList.remove('white-logo-fallback');
+          currentImg.style.display = 'none';
+          const ph = document.getElementById(`ph-${index}`);
+          if (ph) ph.style.display = 'flex';
         } else {
+          // CORS/보안 오류 등 캔버스 읽기만 차단된 경우 CSS 필터 폴백
           slot.processedSrc = null;
           if (slot.whiteLogo) {
             currentImg.classList.add('white-logo-fallback');
@@ -2193,11 +2209,16 @@
 
     // 초기화 실행 (캐시 복원 → 레이아웃/슬롯 동기 렌더 → 단일 높이 통지 → 전환 복구)
     const pantoneHydrated = hydratePantoneCacheSync();
-    rebuildPantoneDatalist();
     restoreStateFromStorage();
     applyLayoutUI(false);
     setSlotCount(activeCount, false);
     if (pantoneHydrated) updatePantoneBadge(true);
+
+    document.getElementById('slot-grid').addEventListener('focusin', (e) => {
+      if (e.target?.id?.startsWith('pantone-')) {
+        ensurePantoneDatalist();
+      }
+    });
 
     isInitializing = false;
     notifyResize();
