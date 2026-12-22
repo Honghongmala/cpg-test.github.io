@@ -52,6 +52,30 @@
     "bodyPlainEn": ""
   },
   {
+    "id": "2026-12-22-001-ffwtjk",
+    "status": "published",
+    "progressStatus": "planned",
+    "featured": false,
+    "date": "2026-12-22",
+    "categoryId": "physics",
+    "authorIds": [
+      "member-hyk",
+      "member-kth"
+    ],
+    "tags": [],
+    "titleKo": "아으ㅏㅡㅏㅡㅏㅏㅡ",
+    "titleEn": "",
+    "summaryKo": "ㅏㅡㅏㅡ",
+    "summaryEn": "",
+    "bodyMdKo": "ㅏㅡㅏㅡㅏㅡㅏㅡ![경상국립대학교 로고](./media/published/d66d570dfbfd5cb5.webp)\n\n<br>\n<br>\n<br>\n<br>\n$$\n\\\\int\\_{0}^{\\\\infty} f(x),dx,\\\\frac{a}{b}\n$$\n\n| 으 | 나 | 니 | 들 |\n| --- | --- | --- | --- |\n| 코 | 1 | 2 | 펑 |\n| 6 | 코 | 3 | 펑 |\n| 7 | 5 | 코 | 4 |\n\n* [ ] 으\\*~~나니~~\\*\n* [ ] *~~으난;ㅣ~~*\n* *~~홍홍~~*\n* 홍\\\\\n\n1. **홍**\n2. **으난**\n\n> 으나니는 전설잉다\n\n***\n\n홍!!!!!!\n\n::youtube[리센느  with M/V](https://www.youtube.com/watch?v=pey3E47eSc8)\n\n```\nprint('Hello World!')\n```",
+    "bodyMdEn": "",
+    "bodyUpdatedAtKo": "2026-12-22T14:39:54.341Z",
+    "bodyUpdatedAtEn": null,
+    "references": [],
+    "bodyPlainKo": "ㅏㅡㅏㅡㅏㅡㅏㅡ 경상국립대학교 로고 0 ^ f(x),dx, a b 으 나 니 들 --- --- --- --- 코 1 2 펑 6 코 3 펑 7 5 코 4 으 나니 으난;ㅣ 홍홍 홍 1. 홍 2. 으난 으나니는 전설잉다 홍!!!!!! 리센느 with M/V print('Hello World!')",
+    "bodyPlainEn": ""
+  },
+  {
     "id": "2026-12-20-cpg-editorial-charter",
     "status": "published",
     "progressStatus": "done",
