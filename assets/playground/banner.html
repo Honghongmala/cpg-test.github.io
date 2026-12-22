@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대학 · 기관 UI 엠블럼 배너 제작기</title>
+  <style>
+    :root {
+      --slot-count: 3;
+      --bg: #F4F5F7;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8F9FA;
+      --surface-muted: #F2F4F6;
+      --input-bg: #FFFFFF;
+      --line: #E5E8EB;
+      --line-soft: #F2F4F6;
+      --line-strong: #D1D6DB;
+      --ink: #191F28;
+      --ink-2: #333D4B;
+      --muted: #4E5968;
+      --muted-2: #6B7684;
+      --muted-3: #8B95A1;
+      --accent: #005BAA;
+      --accent-solid: #005BAA;
+      --accent-hover: #004785;
+      --accent-soft: #E8F3FF;
+      --ok-ink: #007A53;
+      --err-ink: #D22630;
+      --err-bg: #FFF9F8;
+      --err-border: #E03C31;
+      color-scheme: light;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0F1623;
+      --surface: #161F30;
+      --surface-subtle: #1C273B;
+      --surface-muted: #223047;
+      --input-bg: #111827;
+      --line: #28364C;
+      --line-soft: #222E42;
+      --line-strong: #374A66;
+      --ink: #EDF2FA;
+      --ink-2: #CBD5E1;
+      --muted: #9AA8BD;
+      --muted-2: #8A9AB3;
+      --muted-3: #7A8BA6;
+      --accent: #8EB5F4;
+      --accent-solid: #2B6CB0;
+      --accent-hover: #235A96;
+      --accent-soft: rgba(142, 181, 244, 0.16);
+      --ok-ink: #4ADE80;
+      --err-ink: #F87171;
+      --err-bg: rgba(224, 60, 49, 0.14);
+      --err-border: #E05249;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px 20px;
+    }
+
+    .workspace {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      justify-content: center;
+      width: 100%;
+      max-width: 1340px;
+    }
+
+    /* 좌측 메인 영역: 순수 배너(하얀 바탕 없음) + 하단 설정창 */
+    .editor-column {
+      flex: 1 1 780px;
+      max-width: 840px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .preview-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: transparent;
+    }
+
+    /* 하얀 바탕 없이 선택한 비율로 꽉 차는 순수 N등분 배너 */
+    .banner {
+      width: 100%;
+      aspect-ratio: 3 / 1.54;
+      display: grid;
+      grid-template-columns: repeat(var(--slot-count), 1fr);
+      grid-template-rows: 1fr;
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .banner.vertical-split {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(var(--slot-count), 1fr);
+    }
+
+    .panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel img {
+      width: 68%;
+      height: 68%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .panel img.white-logo-fallback {
+      filter: brightness(0) invert(1);
+    }
+
+    .placeholder {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 68%;
+      height: 68%;
+      max-width: 132px;
+      max-height: 132px;
+      aspect-ratio: 1 / 1;
+      border: 1.5px dashed rgba(255, 255, 255, 0.65);
+      border-radius: 50%;
+      color: #FFFFFF;
+      font-size: 11.5px;
+      text-align: center;
+      line-height: 1.35;
+      padding: 6px;
+      word-break: keep-all;
+      pointer-events: none;
+    }
+
+    /* 모바일 꾹 누르기 진행 게이지 바 */
+    .hold-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background-color: rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* 하단 설정 창 */
+    .control-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 비율 및 방향 설정 섹션 */
+    .layout-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .layout-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ratio-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .chip-btn.active {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: #FFFFFF;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: 8px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .custom-ratio-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .custom-ratio-box input[type="number"] {
+      width: 56px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      padding: 3px 5px;
+      text-align: center;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      background: var(--input-bg);
+    }
+
+    .custom-ratio-box input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* 칸 개수 조절 바 */
+    .count-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .count-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted-2);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .reset-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    /* 슬롯별 입력 카드 그리드 */
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 10px;
+    }
+
+    .slot-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .slot-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .name-input {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--input-bg);
+    }
+
+    .name-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* HEX 입력 줄 */
+    .hex-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hex-row input[type="color"] {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: var(--input-bg);
+      cursor: pointer;
+      padding: 1px;
+      flex-shrink: 0;
+    }
+
+    .hex-row input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      text-transform: uppercase;
+      background: var(--input-bg);
+    }
+
+    .hex-row input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* PANTONE 직접 입력 필드 및 상태 표시 */
+    .pantone-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pantone-field {
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      gap: 6px;
+    }
+
+    .pantone-field:focus-within {
+      border-color: var(--accent);
+    }
+
+    .pantone-field.is-unknown {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+    }
+
+    .pantone-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .pantone-field input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .pantone-field input::placeholder {
+      text-transform: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      color: var(--muted-3);
+      font-size: 11.5px;
+    }
+
+    .pantone-field input:focus {
+      outline: none;
+    }
+
+    .pantone-status {
+      font-size: 10.5px;
+      line-height: 1.3;
+      min-height: 14px;
+      padding-left: 2px;
+    }
+
+    .pantone-status.ok { color: var(--ok-ink); font-weight: 600; }
+    .pantone-status.approx { color: var(--muted-2); }
+    .pantone-status.err { color: var(--err-ink); font-weight: 600; }
+
+    /* RGB & CMYK 입력 그리드 */
+    .channel-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .channel-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted-2);
+      letter-spacing: 0.02em;
+    }
+
+    .channel-inputs {
+      display: grid;
+      gap: 4px;
+    }
+
+    .channel-inputs.rgb-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .channel-inputs.cmyk-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .num-field {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      padding: 2px 2px 3px;
+    }
+
+    .num-field:focus-within {
+      border-color: var(--accent);
+    }
+
+    .num-field span {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted-3);
+      line-height: 1.1;
+    }
+
+    .num-field input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+      padding: 1px 0 0;
+      -moz-appearance: textfield;
+    }
+
+    .num-field input::-webkit-outer-spin-button,
+    .num-field input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .num-field input:focus {
+      outline: none;
+    }
+
+    .invert-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 2px;
+    }
+
+    .invert-toggle {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .invert-toggle input {
+      accent-color: var(--accent-solid);
+      cursor: pointer;
+    }
+
+    .save-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-soft);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .save-direct-btn {
+      border: none;
+      background: var(--accent-solid);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .save-direct-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* 우측 사이드 패널: 제작 도움말 */
+    .side-column {
+      flex: 0 0 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 24px;
+    }
+
+    .side-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+
+    .side-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .help-section + .help-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .help-subtitle {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.8px;
+      line-height: 1.58;
+      color: var(--ink-2);
+    }
+
+    .help-list li {
+      padding-left: 12px;
+      position: relative;
+      word-break: keep-all;
+    }
+
+    .help-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .help-list strong {
+      color: var(--ink);
+    }
+
+    .help-list code {
+      background: var(--surface-muted);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* 알림 토스트 */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(25, 31, 40, 0.92);
+      color: #FFFFFF;
+      font-size: 13px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 300;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1020px) {
+      .workspace {
+        flex-direction: column;
+        align-items: center;
+      }
+      .editor-column, .side-column {
+        width: 100%;
+        max-width: 720px;
+        flex: none;
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <datalist id="pantone-list"></datalist>
+
+  <div class="workspace">
+    <!-- 좌측: 하얀 바탕이 없는 순수 배너 및 설정 패널 -->
+    <div class="editor-column">
+      <div class="preview-stage">
+        <section id="banner" class="banner" aria-label="상징 엠블럼 배너"></section>
+      </div>
+
+      <!-- 비율 · 방향 · 칸 수 · 색상 설정 창 -->
+      <section class="control-card" aria-label="출력 비율 및 학교 이름·배경색 설정">
+        <!-- 1) 추출 이미지 비율 및 가로/세로 배치 설정 -->
+        <div class="layout-panel">
+          <div class="layout-row">
+            <div class="section-label">
+              <span>이미지 비율</span>
+              <span class="ratio-badge" id="current-ratio-badge">3 : 1.54 (가로형)</span>
+            </div>
+            <div class="seg-group" role="group" aria-label="이미지 가로 세로 방향">
+              <button type="button" class="seg-btn active" id="orient-landscape" onclick="setOrientation('landscape')">가로형</button>
+              <button type="button" class="seg-btn" id="orient-portrait" onclick="setOrientation('portrait')">세로형</button>
+            </div>
+          </div>
+
+          <div class="layout-row">
+            <div class="preset-group" id="ratio-presets">
+              <button type="button" class="chip-btn active" data-preset="3:1.54" onclick="applyRatioPreset('3:1.54', 3, 1.54)">기본 (3:1.54)</button>
+              <button type="button" class="chip-btn" data-preset="16:10" onclick="applyRatioPreset('16:10', 16, 10)">16:10</button>
+              <button type="button" class="chip-btn" data-preset="4.3:3" onclick="applyRatioPreset('4.3:3', 4.3, 3)">4.3:3</button>
+              <button type="button" class="chip-btn" data-preset="4:3" onclick="applyRatioPreset('4:3', 4, 3)">4:3</button>
+              <button type="button" class="chip-btn" data-preset="16:9" onclick="applyRatioPreset('16:9', 16, 9)">16:9</button>
+              <button type="button" class="chip-btn" data-preset="19.5:9" onclick="applyRatioPreset('19.5:9', 9, 19.5)">19.5:9</button>
+              <button type="button" class="chip-btn" data-preset="20:9" onclick="applyRatioPreset('20:9', 9, 20)">20:9</button>
+              <button type="button" class="chip-btn" data-preset="3:4" onclick="applyRatioPreset('3:4', 3, 4)">3:4</button>
+              <button type="button" class="chip-btn" data-preset="1:1" onclick="applyRatioPreset('1:1', 1, 1)">1:1</button>
+            </div>
+          </div>
+
+          <div class="layout-row">
+            <div class="seg-group" role="group" aria-label="블록 분할 방향">
+              <button type="button" class="seg-btn active" id="split-horizontal" onclick="setSplitDirection('horizontal')">가로 분할 (좌→우)</button>
+              <button type="button" class="seg-btn" id="split-vertical" onclick="setSplitDirection('vertical')">세로 분할 (위→아래)</button>
+            </div>
+
+            <div class="custom-ratio-box" title="원하는 가로 : 세로 비율 숫자를 직접 입력하세요">
+              <span>직접 입력</span>
+              <input type="number" id="custom-w" step="any" min="0.1" max="100" value="3" oninput="onCustomRatioInput()">
+              <span>:</span>
+              <input type="number" id="custom-h" step="any" min="0.1" max="100" value="1.54" oninput="onCustomRatioInput()">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2) 배너 칸 개수 조절 -->
+        <div class="count-bar">
+          <div class="section-label">
+            <span>배너 칸 개수</span>
+            <span class="count-sub">(최소 2개 ~ 최대 5개)</span>
+          </div>
+          <div class="top-actions">
+            <div class="seg-group" id="count-group" role="group" aria-label="칸 개수 선택">
+              <button type="button" class="seg-btn" data-count="2" onclick="setSlotCount(2)">2개</button>
+              <button type="button" class="seg-btn active" data-count="3" onclick="setSlotCount(3)">3개</button>
+              <button type="button" class="seg-btn" data-count="4" onclick="setSlotCount(4)">4개</button>
+              <button type="button" class="seg-btn" data-count="5" onclick="setSlotCount(5)">5개</button>
+            </div>
+            <button type="button" class="reset-btn" onclick="resetAllSettings()" title="기본값으로 초기화">초기화</button>
+          </div>
+        </div>
+
+        <!-- 3) 슬롯별 학교/기관 설정 -->
+        <div class="slot-grid" id="slot-grid"></div>
+
+        <!-- 4) 저장 바 -->
+        <div class="save-bar">
+          <span><strong>저장:</strong> 배너 위에서 <strong>우클릭</strong>(PC) · <strong>꾹 누르기</strong>(모바일) 또는 우측 버튼</span>
+          <button type="button" class="save-direct-btn" onclick="downloadBannerOnly()">이미지 PNG 저장</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 우측: 상세 사용 도움말 & CI/UI 안내 -->
+    <aside class="side-column">
+      <section class="side-card" aria-label="제작 도움말 및 CI/UI 안내">
+        <div class="side-title">
+          <span>제작 도움말 & CI/UI 규정 안내</span>
+          <span class="badge" id="pms-badge">PANTONE 4,000+ 연동</span>
+        </div>
+
+        <div class="help-section">
+          <div class="help-subtitle">1. 추출 비율 및 배경화면 활용 팁</div>
+          <ul class="help-list">
+            <li>
+              <strong>흰 바탕 없는 순수 배너 추출:</strong> 화면과 저장 파일 모두 하얀 배경 여백 없이 <strong>선택한 비율에 꽉 찬 컬러 블록만</strong> 장변 <code>3,200px</code> 고해상도 PNG로 저장됩니다.
+            </li>
+            <li>
+              <strong>기기별 비율 프리셋:</strong> <code>기본 (3:1.54)</code>, 노트북(<code>16:10</code>, <code>16:9</code>), 아이패드·태블릿(<code>4.3:3</code>, <code>4:3</code>), 스마트폰(<code>19.5:9</code>, <code>20:9</code>) 비율과 <strong>가로형 / 세로형</strong> 전환을 지원합니다.
+            </li>
+            <li>
+              <strong>가로 분할 vs 세로 분할:</strong> 가로 화면에서는 <strong>가로 분할(좌→우)</strong>, 스마트폰 세로 배경화면에서는 <strong>세로 분할(위→아래)</strong>로 배치하면 각 학교 로고가 균형 있게 들어갑니다.
+            </li>
+          </ul>
+        </div>
+
+        <div class="help-section">
+          <div class="help-subtitle">2. 로고 파일 준비 및 백색 반전 변환</div>
+          <ul class="help-list">
+            <li>
+              <strong>SVG 벡터 파일 권장:</strong> <strong>나무위키</strong>, <strong>위키백과</strong>, 또는 각 기관 공식 자료실의 투명 배경 <code>.svg</code> 파일을 사용하면 확대·저장 시에도 외곽선이 깨지지 않습니다.
+            </li>
+            <li>
+              <strong>로고 흰색 반전 및 흰 바탕 제거:</strong> 투명 배경 로고는 <strong>‘로고 흰색 반전 적용’</strong>만 체크하세요. 만약 업로드한 로고 파일 자체에 불투명한 흰 사각 바탕이나 흰 선이 들어 있다면 <strong>‘흰색 바탕·여백 투명화’</strong>를 체크해 투명하게 지울 수 있습니다.
+            </li>
+          </ul>
+        </div>
+
+        <div class="help-section">
+          <div class="help-subtitle">3. 공식 상징색 입력 및 자동 보존</div>
+          <ul class="help-list">
+            <li>
+              <strong>HEX · PANTONE · RGB · CMYK 양방향 연동:</strong> 공식 UI 규정집의 어떤 색상 체계를 입력하든 나머지 3개 색상 코드가 자동으로 환산됩니다.
+            </li>
+            <li>
+              <strong>작업 설정 자동 저장:</strong> 비율, 분할 방향, 학교명, 색상 코드, 반전 옵션은 브라우저에 자동 저장되며, 이미 넣은 로고는 해당 컬러 칸을 다시 클릭(터치)해 언제든 교체할 수 있습니다.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // 1. 오프라인 내장 PANTONE 데이터 (전 구간 핵심 코드 + 2000/3500/4000 신판 확장 포함)
+    const RAW_PMS = [
+      "YELLOW:FEDD00,YELLOW 012:FFD700,ORANGE 021:FE5000,WARM RED:F9423A,RED 032:EF3340,RUBINE RED:CE0058,RHODAMINE RED:E10098,PURPLE:BB29BB,VIOLET:440099,BLUE 072:10069F,REFLEX BLUE:001489,PROCESS BLUE:0085CA,GREEN:00AB84,BLACK:2D2926,DARK BLUE:00239C,MEDIUM PURPLE:4E008E,BRIGHT RED:F93822,PINK:D62598",
+      "COOL GRAY 1:D9D9D6,COOL GRAY 2:D0D0CE,COOL GRAY 3:C8C9C7,COOL GRAY 4:BBBCBC,COOL GRAY 5:B1B3B3,COOL GRAY 6:A7A8AA,COOL GRAY 7:97999B,COOL GRAY 8:888B8D,COOL GRAY 9:75787B,COOL GRAY 10:63666A,COOL GRAY 11:53565A",
+      "WARM GRAY 1:D7D2CB,WARM GRAY 2:CBC4BC,WARM GRAY 3:BFB8AF,WARM GRAY 4:B6ADA5,WARM GRAY 5:ACA39A,WARM GRAY 6:A59C94,WARM GRAY 7:968C83,WARM GRAY 8:8C8279,WARM GRAY 9:83786F,WARM GRAY 10:796E65,WARM GRAY 11:6E6259",
+      "BLACK 2:332F21,BLACK 3:212721,BLACK 4:31261D,BLACK 5:3E2B2E,BLACK 6:101820,BLACK 7:3D3935",
+      "801:009ACE,802:44D62C,803:FFE900,804:FFAA4D,805:FF585D,806:FF3EB5,807:C5299B,808:00B398,809:E0E721,810:FFCD00,811:FF7F41,812:FF6A78,813:E56DB1,814:9B5BA5,871:84754E,872:85714D,873:866D4B,874:886B4B,875:8A684C,876:8B634B,877:8A8D8F",
+      "100:F4ED7C,101:F7EA48,102:FCE300,103:C6A900,104:9E8700,105:786700,106:F9E547,107:FBE122,108:FEDB00,109:FFD100,110:DAAA00,111:AA8A00,112:897100,113:FAE053,114:FBDD40,115:FDDA24,116:FFCD00,117:C99700,118:AC8400,119:896C00",
+      "120:FBE870,1205:FBE78B,121:FDD757,1215:FCD272,122:FED141,1225:FFC845,123:FFC72C,1235:FFB81C,124:EAAA00,1245:C69214,125:B58500,1255:9E7614,126:8C6800,1265:7A5C12",
+      "127:F3DD6D,128:F3D03E,129:F3C300,130:F2A900,131:CC8A00,132:A07400,133:7A5B00,134:F6D55C,1345:F6CF65,135:F8C138,1355:F9BE42,136:FBB034,1365:FBB040,137:FFA300,1375:FF9E1B,138:DE7C00,1385:D86018,139:AF6D04,1395:9E5316,140:7F5112,1405:6E3B16",
+      "141:F3CF65,142:F1BE48,143:F1B434,144:ED8B00,145:CF7F00,146:9E6500,147:705112,148:F6C480,1485:FF9D6E,149:F9B356,1495:FF8F1C,150:FC9F2B,1505:FF6900,151:FF8200,152:E57200,1525:B84700,153:BE531C,1535:8C3800,154:8E441F,1545:692B00",
+      "155:F3CFB3,1555:F8A388,156:F0B385,1565:F78868,157:ECA154,1575:F6784C,158:E87722,1585:FF6A13,159:CB6015,1595:D85604,160:9E4A16,1605:A74600,161:703B18,1615:7A3500,162:F8B899,1625:F99B83,163:F6956A,1635:F87C5E,164:F57F4A,1645:F8663B,165:FF671F,1655:FC4C02,166:E35205,1665:DC4405,167:BE531C,1675:A9431E,168:7A3E24,1685:7C3626",
+      "169:F8B0A1,170:F68A76,171:F56E55,172:FA4616,173:CF4520,174:9A3324,175:6F2C23,176:F59FB2,1765:F493AD,1767:F49AC1,177:F37D97,1775:F173AC,1777:F05A9B,178:F15B7C,1785:EF426F,1787:EE3868,1788:EE2737,179:E03C31,1795:D22630,1797:CB333B,180:BE3A34,1805:AF272F,1807:A4343A,181:833834,1815:7C2529,1817:7A2B31",
+      "182:F4A6B8,183:F17B96,184:EE5377,185:E4002B,186:C8102E,187:A6192E,188:76232F,189:F29CB7,1895:F2A7C2,190:EE749B,1905:EE84AA,191:EA4E80,1915:E95F92,192:E40046,1925:E0004D,193:BF0D3E,1935:BC0045,194:9E1B32,1945:9C1838,195:782F40,1955:7D2239",
+      "196:F1B2C6,197:EC8AA8,198:E6628A,199:D50032,200:BA0C2F,201:9D2235,202:862633,203:EBA3C3,204:E67BA9,205:E0457B,206:CE0037,207:A50034,208:8A1538,209:6F263D,210:F096BF,211:ED71A9,212:E94C93,213:E31C79,214:CE0058,215:AC145A,216:82244C",
+      "217:EA9FC5,218:E468A7,219:DA1884,220:A50050,221:8E0049,222:6C1D45,223:EA90C4,224:E367B2,225:DC3D9F,226:D0006F,227:AA0061,228:870052,229:661D46,230:E58EC5,231:DC63B3,232:D339A1,233:CE007C,234:A20067,235:840B55",
+      "236:DF96CD,2365:DF99CF,237:D66DBE,2375:D56EC0,238:CC44AF,2385:CB42B0,239:C6007E,2395:C800A1,240:A4006E,2405:A70084,241:87005D,2415:8B006E,242:6B1D4E,2425:6D1D58,243:E3B5DB,244:D891CC,245:CD6EBD,246:C6007E,247:A1006B,248:840B55,249:691D48,250:E0BBE0,251:D194D2,252:C26EC4,253:AF1685,254:8E1870,255:70205C",
+      "256:DFC3E5,2562:C8A0D9,2563:C6A4DC,2567:BB9FE0,257:CE9FD9,2572:B17EC9,2573:AE81CC,2577:9F7ED2,258:8C4799,2582:9857B7,2583:955DBB,2587:8257C4,259:6D2077,2592:8031A7,2593:7C38AC,2597:5C2D91,260:5E1966,2602:87189D,2603:67288E,2607:500778,261:4B1852,2612:6D2077,2613:542375,2617:4A154B,262:3D1942,2622:582462,2623:441F5E,2627:3B174D",
+      "263:D5C8E8,2635:C5B4E3,264:C1ADDF,2645:AD96DC,265:9063CD,2655:9678D3,266:753BBD,2665:7D55C7,267:5F259F,268:582C83,2685:330072,269:512D6D,2695:3D2658",
+      "270:B8B2E0,2705:AA9FE0,2706:C4C2EA,2707:B1B3E6,2708:9EA5E1,271:9B94D3,2715:8B7FD6,2716:7A7CE0,2717:6B76DC,2718:5C6FD8,272:746EC5,2725:6D5FCC,2726:5A5AD6,2727:307FE2,2728:0047BB,273:24135F,2735:2E1A47,2736:1E22AA,2738:001489,274:211551,2745:261844,2746:1D1D7D,2747:001A70,2748:001871,275:1F1746,2755:22183C,2756:1C1F6B,2757:00205B,2758:001E62,276:221C35,2765:201A33,2766:161A4D,2767:041E42,2768:071D49",
+      "277:99BFE6,278:7BA7DF,279:418FDE,280:012169,281:00205B,282:041E42,283:9BCBEB,284:6CACE4,285:0072CE,286:0033A0,287:003087,288:002D72,289:0C2340",
+      "290:B9D9EB,2905:9BCBEB,291:9BCBEB,2915:71C5E8,292:69B3E7,2925:009CDE,293:003DA5,2935:0057B8,294:002F6C,2945:004C97,295:002855,2955:003865,296:041C2C,2965:002B49",
+      "297:71C5E8,2975:8BD3E6,298:41B6E6,2985:5BC2E7,299:00A3E0,2995:00A9E0,300:005EB8,3005:0077C8,301:004B87,3015:00629B,302:003B5C,3025:004F71,303:002A3A,3035:003B49",
+      "304:9ADBE8,305:59CBE8,306:00B5E2,307:006BA6,308:004B79,309:003459,310:6AD1E3,3105:7CE0D3,311:05C3DE,3115:3BD4AE,312:00A9CE,3125:00AEC7,313:0092BC,3135:0092BC,314:007FA3,3145:00778B,315:00677F,3155:005F71,316:004657,3165:00414B",
+      "317:9CE2E2,318:62D6D8,319:2CCCD3,320:009CA6,321:008C95,322:007377,323:00575B,324:8CE2DF,3242:71DBD4,3245:7CE0D3,3248:6ECEB2,325:64CCC9,3252:2CD5C4,3255:2CD5C4,3258:2CD5C4,326:00B2A9,3262:00BFB3,3265:00C7B1,3268:00AB8E,327:008675,3272:00A499,3275:00B398,3278:009A77,328:007367,3282:00857C,3285:009681,3288:007A5E,329:00574E,3292:00625B,3295:007263,3298:005E48,330:003E38,3302:004C45,3305:00564A,3308:004636",
+      "331:99E1D3,332:66D3BE,333:33C5AA,334:009A44,335:007B5F,336:00664F,337:92DFBF,3375:8CE2BD,338:5CD2A4,3385:58D6A3,339:00B388,3395:00C389,340:00965E,3405:00B140,341:007A53,3415:007A33,342:006747,3425:006241,343:115740,3435:154734,344:93DAAB,345:64CC8B,346:34BE6B,347:009A44,348:00843D,349:046A38,350:2C5234",
+      "351:A5E6BA,352:78DA97,353:4BCE74,354:00B140,355:009639,356:007A33,357:215732,358:A8DC93,359:84D068,360:6CC24A,361:43B02A,362:509E2F,363:4A7729,364:3A5E22,365:CBE896,366:B4DF6A,367:9DD53E,368:78BE20,369:64A70B,370:4C8C2B,371:386921,372:D6EC9D,373:C4E473,374:B1DC49,375:97D700,376:84BD00,377:658D1B,378:4E6B1C",
+      "379:E2E868,380:D5DF3E,381:C4D600,382:A8AD00,383:8C8D00,384:767700,385:5E6000,386:E4EA6E,387:D7DF23,388:C4D600,389:AFBD22,390:97A421,391:7B8620,392:616B1F,393:EDEFA8,394:E3E85E,395:D5DF23,396:B7C71D,397:95A41E,398:77841E,399:5D671D,400:C3BEB6,401:A9A39B,402:8F8880,403:766F67,404:5E5750,405:49423B,406:C5BEB9,407:ABA29D,408:918883,409:786F6A,410:605752,411:4B423D,412:382F2D,413:C5C6C0,414:A8AAA3,415:8D8F89,416:747670,417:5B5D58,418:474944,419:212322,420:C7C9C7,421:ACAFAE,422:919493,423:777A7A,424:707372,425:54585A,426:25282A,427:D0D3D4,428:C1C6C8,429:A2AAAD,430:7C878E,431:5B6770,432:333F48,433:1D252D,4695:5E3629,476:4E3629,485:DA291C",
+      "532:192334,533:1F2A44,534:1B365D,535:596E8D,536:8898B0,537:B3BECB,538:D4DBE3,539:001B33,5395:0B1F3A,540:003057,5405:365878,541:003C71,5415:4C7295,542:7BA7BC,5425:7092AE,543:A4BCC2,5435:9CB4C9,544:C6D6E3,5445:C3D1DD,545:DFECF4,5455:DCE5ED",
+      "642:D3DFEA,643:BDD0E0,644:98B5CE,645:6A93B7,646:5E8AB4,647:236192,648:002E5D,649:D1DCE8,650:B5C6DC,651:8DA7CA,652:6286B5,653:326295,654:002B5C,655:001E44,656:DCE5F2,657:C1D2EA,658:9AB4DD,659:6B90CB,660:3D6BB8,661:003594,662:00205B",
+      "7401:F5E1A4,7404:F5D033,7406:F1B434,7408:F6BE00,7409:EAA825,7416:E0594E,7417:DF463A,7418:D15871,7419:BE3A58,7420:9B2242,7421:651D32,7424:D94A6C,7425:C22A50,7426:A6193E,7427:9E1B32,7428:741C2B,7455:3A5DAE,7456:6B82C3,7457:B9D3E6,7458:8BB4D3,7459:538CB8,7460:0072B2,7461:007DBA,7462:00558C,7463:002B49",
+      "7500:DFD1A7,7527:D6D2C4,7528:BDB6A6,7529:A39A8A,7530:8A8070,7534:C2BCB0,7535:A6A095,7536:8B857B,7541:D9E1E2,7542:A4B4B9,7543:7D9199,7544:768692,7545:425563,7546:253746,7547:101820,7600:8D3F2B,7620:C83232,7621:AB2328,7622:8A2428,7623:6E2225,7624:542022,7681:8FA8D6,7682:698AC5,7683:496FB3,7684:4066B8,7685:2C5697,7686:1D428A,7687:1D4289,7690:5682A3,7691:2D638B,7692:004B75,7693:003B5C,7694:002A42,7723:4FA381,7724:278F67,7725:008542,7726:00704A,7727:00593B,7728:00462F,7737:6BB75E,7738:4CA948,7739:319B42,7740:237E36,7741:1C642C,7742:174D23",
+      "2001:F8E59A,2002:F9E17D,2150:4D7CAE,2184:2A91BD,2185:0076A5,2186:00567E,2190:56B7E6,2191:00A3E1,2192:0091DA,2193:0090DA,2194:0074B8,2195:005B94,2196:004372,2347:E1251B,2380:28334A,2394:008BCE,3501:44A705,3514:006F44,3538:008BCD,3546:0057B8,3556:003B70,3564:0072CE,3588:8B2332,4128:1D4F91"
+    ].join(',');
+
+    const PANTONE_DB = {};
+    const PANTONE_EXACT = {};
+
+    RAW_PMS.split(',').forEach((entry) => {
+      const [base, hex] = entry.split(':');
+      if (base && hex) {
+        const cleanBase = base.trim().toUpperCase();
+        const cleanHex = `#${hex.trim().toUpperCase()}`;
+        PANTONE_DB[cleanBase] = cleanHex;
+        PANTONE_EXACT[`${cleanBase} C`] = cleanHex;
+      }
+    });
+
+    function rebuildPantoneDatalist() {
+      const dl = document.getElementById('pantone-list');
+      if (!dl) return;
+      const frag = document.createDocumentFragment();
+      const seen = new Set();
+      Object.keys(PANTONE_DB).forEach((base) => {
+        const label = /^\d{2}-\d{4}/.test(base) ? `${base} TCX` : `${base} C`;
+        if (!seen.has(label)) {
+          seen.add(label);
+          const opt = document.createElement('option');
+          opt.value = label;
+          frag.appendChild(opt);
+        }
+      });
+      dl.innerHTML = '';
+      dl.appendChild(frag);
+    }
+
+    rebuildPantoneDatalist();
+
+    // 2. 전체 팬톤 공식 라이브러리 이중 CDN 로드
+    const PMS_CACHE_KEY = 'pantone_full_cache_v2';
+    const PMS_SOURCES = [
+      {
+        urls: [
+          'https://cdn.jsdelivr.net/gh/brettapeters/pantones@master/pantone-coated.json',
+          'https://raw.githubusercontent.com/brettapeters/pantones/master/pantone-coated.json'
+        ],
+        suffix: 'C'
+      },
+      {
+        urls: [
+          'https://cdn.jsdelivr.net/gh/brettapeters/pantones@master/pantone-uncoated.json',
+          'https://raw.githubusercontent.com/brettapeters/pantones/master/pantone-uncoated.json'
+        ],
+        suffix: 'U'
+      },
+      {
+        urls: [
+          'https://cdn.jsdelivr.net/gh/brettapeters/pantones@master/pantone-metallic.json',
+          'https://raw.githubusercontent.com/brettapeters/pantones/master/pantone-metallic.json'
+        ],
+        suffix: 'C'
+      },
+      {
+        urls: [
+          'https://cdn.jsdelivr.net/gh/brettapeters/pantones@master/pantone-pastels-neons.json',
+          'https://raw.githubusercontent.com/brettapeters/pantones/master/pantone-pastels-neons.json'
+        ],
+        suffix: 'C'
+      },
+      {
+        urls: [
+          'https://cdn.jsdelivr.net/gh/Margaret2/pantone-colors@master/pantone-colors.json',
+          'https://raw.githubusercontent.com/Margaret2/pantone-colors/master/pantone-colors.json'
+        ],
+        suffix: 'TCX'
+      }
+    ];
+
+    async function fetchWithFallback(urls) {
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) return await res.json();
+        } catch (e) { /* 다음 미러 URL 시도 */ }
+      }
+      return null;
+    }
+
+    function normalizeHex6(raw) {
+      if (typeof raw !== 'string') return null;
+      const clean = raw.trim().replace(/^#/, '').toUpperCase();
+      return /^[0-9A-F]{6}$/.test(clean) ? `#${clean}` : null;
+    }
+
+    function ingestPantoneRecords(records, defaultSuffix) {
+      if (!records) return;
+      if (Array.isArray(records)) {
+        records.forEach((item) => {
+          if (!item || !item.hex) return;
+          const hex = normalizeHex6(item.hex);
+          if (!hex) return;
+          const rawName = (item.pantone || item.code || item.name || '').toString().trim().toUpperCase();
+          if (!rawName) return;
+          const normalized = rawName.replace(/-/g, ' ').replace(/\s+/g, ' ');
+          const m = normalized.match(/^(.+?)\s*(C|U|M|CP|UP|TCX|TPG)$/);
+          if (m) {
+            const base = m[1].trim();
+            const suf = m[2];
+            PANTONE_EXACT[`${base} ${suf}`] = hex;
+            if (!PANTONE_DB[base] || suf === 'C') {
+              PANTONE_DB[base] = hex;
+            }
+          } else {
+            PANTONE_EXACT[`${normalized} ${defaultSuffix}`] = hex;
+            if (!PANTONE_DB[normalized]) {
+              PANTONE_DB[normalized] = hex;
+            }
+          }
+        });
+      } else if (typeof records === 'object') {
+        Object.entries(records).forEach(([key, val]) => {
+          const hexVal = typeof val === 'string' ? val : (val && val.hex);
+          const hex = normalizeHex6(hexVal);
+          if (!hex) return;
+          const base = key.trim().toUpperCase();
+          PANTONE_EXACT[`${base} ${defaultSuffix}`] = hex;
+          if (!PANTONE_DB[base]) {
+            PANTONE_DB[base] = hex;
+          }
+        });
+      }
+    }
+
+    async function loadFullPantoneLibrary() {
+      const badge = document.getElementById('pms-badge');
+      try {
+        const cached = localStorage.getItem(PMS_CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.exact && Object.keys(parsed.exact).length > 1000) {
+            Object.assign(PANTONE_DB, parsed.db || {});
+            Object.assign(PANTONE_EXACT, parsed.exact || {});
+            rebuildPantoneDatalist();
+            if (badge) badge.textContent = `PANTONE ${Object.keys(PANTONE_EXACT).length.toLocaleString()}종 로드됨`;
+            refreshAllPantoneStatuses();
+            return;
+          }
+        }
+      } catch (e) { /* 무시 */ }
+
+      try {
+        const results = await Promise.allSettled(
+          PMS_SOURCES.map((src) => fetchWithFallback(src.urls))
+        );
+        results.forEach((res, idx) => {
+          if (res.status === 'fulfilled' && res.value) {
+            ingestPantoneRecords(res.value, PMS_SOURCES[idx].suffix);
+          }
+        });
+        rebuildPantoneDatalist();
+        const total = Object.keys(PANTONE_EXACT).length;
+        if (badge) badge.textContent = `PANTONE ${total.toLocaleString()}종 로드됨`;
+        refreshAllPantoneStatuses();
+        try {
+          if (total > 1000) {
+            localStorage.setItem(PMS_CACHE_KEY, JSON.stringify({ db: PANTONE_DB, exact: PANTONE_EXACT }));
+          }
+        } catch (e) { /* 무시 */ }
+      } catch (e) {
+        if (badge) badge.textContent = `PANTONE ${Object.keys(PANTONE_EXACT).length}종 내장`;
+      }
+    }
+
+    function applyPaperFinish(hex, suffix) {
+      if (suffix === 'U' || suffix === 'UP' || suffix === 'M') {
+        const { r, g, b } = hexToRgb(hex);
+        const avg = (r + g + b) / 3;
+        const lift = 12;
+        const desat = 0.08;
+        const nr = r + (avg - r) * desat + lift * (1 - r / 255);
+        const ng = g + (avg - g) * desat + lift * (1 - g / 255);
+        const nb = b + (avg - b) * desat + lift * (1 - b / 255);
+        return rgbToHex(nr, ng, nb);
+      }
+      return hex;
+    }
+
+    function resolvePantoneInput(raw) {
+      let cleaned = raw.trim().toUpperCase();
+      if (!cleaned) return null;
+
+      cleaned = cleaned
+        .replace(/^(PANTONE\+|PANTONE®|PANTONE|PMS)\s*/i, '')
+        .replace(/\s+/g, ' ');
+
+      const suffixMatch = cleaned.match(/^(.+?)\s*(TCX|TPG|TSX|TN|CP|UP|CVU|CVC|CV|EC|PC|C|U|M)$/);
+      if (suffixMatch) {
+        const base = suffixMatch[1].trim();
+        const suffix = suffixMatch[2];
+        const exactKey = `${base} ${suffix}`;
+        if (PANTONE_EXACT[exactKey]) {
+          return { code: exactKey, hex: PANTONE_EXACT[exactKey] };
+        }
+        if (PANTONE_DB[base]) {
+          return {
+            code: exactKey,
+            hex: applyPaperFinish(PANTONE_DB[base], suffix)
+          };
+        }
+      }
+
+      if (PANTONE_DB[cleaned]) {
+        const defaultSuffix = /^\d{2}-\d{4}/.test(cleaned) ? 'TCX' : 'C';
+        return {
+          code: `${cleaned} ${defaultSuffix}`,
+          hex: PANTONE_DB[cleaned]
+        };
+      }
+
+      return null;
+    }
+
+    function findNearestPantone(hex) {
+      const target = hexToRgb(hex);
+      let bestKey = '';
+      let minDist = Infinity;
+
+      for (const [base, dbHex] of Object.entries(PANTONE_DB)) {
+        const c = hexToRgb(dbHex);
+        const dist = (target.r - c.r) ** 2 + (target.g - c.g) ** 2 + (target.b - c.b) ** 2;
+        if (dist < minDist) {
+          minDist = dist;
+          bestKey = base;
+          if (dist === 0) break;
+        }
+      }
+
+      if (!bestKey) return '';
+      const suffix = /^\d{2}-\d{4}/.test(bestKey) ? 'TCX' : 'C';
+      return minDist === 0 ? `${bestKey} ${suffix}` : `≈ ${bestKey} ${suffix}`;
+    }
+
+    // 3. 상태 데이터 및 localStorage 저장/복원
+    const STATE_STORAGE_KEY = 'univ_banner_state_v6';
+
+    function getDefaultSlots() {
+      return [
+        { name: '중앙대학교', hex: '#004C97', pantone: '2945 C', whiteLogo: true, punchWhite: false, rawImgSrc: 'logo1.svg', processedSrc: null, _renderSeq: 0 },
+        { name: '부산대학교', hex: '#005BAA', pantone: '≈ 2935 C', whiteLogo: true, punchWhite: false, rawImgSrc: 'logo2.svg', processedSrc: null, _renderSeq: 0 },
+        { name: '경상국립대학교', hex: '#0091DA', pantone: '2192 C', whiteLogo: false, punchWhite: false, rawImgSrc: 'logo3.svg', processedSrc: null, _renderSeq: 0 },
+        { name: '4번 학교/기관', hex: '#154734', pantone: '3435 C', whiteLogo: true, punchWhite: false, rawImgSrc: 'logo4.svg', processedSrc: null, _renderSeq: 0 },
+        { name: '5번 학교/기관', hex: '#8A1538', pantone: '208 C', whiteLogo: true, punchWhite: false, rawImgSrc: 'logo5.svg', processedSrc: null, _renderSeq: 0 }
+      ];
+    }
+
+    let slots = getDefaultSlots();
+    let activeCount = 3;
+    let layoutState = {
+      preset: '3:1.54',
+      aspectW: 3,
+      aspectH: 1.54,
+      splitDirection: 'horizontal'
+    };
+
+    function saveStateToStorage() {
+      try {
+        const serializable = {
+          activeCount,
+          layoutState,
+          slots: slots.map((s, idx) => ({
+            name: s.name,
+            hex: s.hex,
+            pantone: s.pantone,
+            whiteLogo: s.whiteLogo,
+            punchWhite: s.punchWhite,
+            defaultSrc: `logo${idx + 1}.svg`
+          }))
+        };
+        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(serializable));
+      } catch (e) { /* 무시 */ }
+    }
+
+    function restoreStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STATE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.slots) && parsed.slots.length === 5) {
+          slots = parsed.slots.map((s, idx) => ({
+            name: typeof s.name === 'string' ? s.name : '',
+            hex: /^#[0-9A-Fa-f]{6}$/.test(s.hex || '') ? s.hex.toUpperCase() : '#004C97',
+            pantone: typeof s.pantone === 'string' ? s.pantone : '',
+            whiteLogo: Boolean(s.whiteLogo),
+            punchWhite: Boolean(s.punchWhite),
+            rawImgSrc: s.defaultSrc || `logo${idx + 1}.svg`,
+            processedSrc: null,
+            _renderSeq: 0
+          }));
+          if (parsed.activeCount >= 2 && parsed.activeCount <= 5) {
+            activeCount = parsed.activeCount;
+          }
+          if (parsed.layoutState) {
+            const ls = parsed.layoutState;
+            const lw = Number(ls.aspectW);
+            const lh = Number(ls.aspectH);
+            if (Number.isFinite(lw) && Number.isFinite(lh) && lw >= 0.1 && lw <= 100 && lh >= 0.1 && lh <= 100) {
+              layoutState.aspectW = lw;
+              layoutState.aspectH = lh;
+            }
+            if (typeof ls.preset === 'string') layoutState.preset = ls.preset;
+            if (ls.splitDirection === 'horizontal' || ls.splitDirection === 'vertical') {
+              layoutState.splitDirection = ls.splitDirection;
+            }
+          }
+        }
+      } catch (e) { /* 무시 */ }
+    }
+
+    function resetAllSettings() {
+      slots = getDefaultSlots();
+      activeCount = 3;
+      layoutState = {
+        preset: '3:1.54',
+        aspectW: 3,
+        aspectH: 1.54,
+        splitDirection: 'horizontal'
+      };
+      try {
+        localStorage.removeItem(STATE_STORAGE_KEY);
+      } catch (e) { /* 무시 */ }
+      applyLayoutUI();
+      setSlotCount(3);
+      showToast('기본 설정(3:1.54 비율)으로 초기화되었습니다.');
+    }
+
+    // 4. 배너 비율 · 가로/세로 방향 · 블록 분할 컨트롤
+    function formatNum(n) {
+      return Number.isInteger(n) ? String(n) : Number(n.toFixed(2)).toString();
+    }
+
+    function applyLayoutUI() {
+      const bannerEl = document.getElementById('banner');
+      const w = layoutState.aspectW;
+      const h = layoutState.aspectH;
+      const isPortrait = w < h;
+      const isSquare = Math.abs(w - h) < 0.001;
+
+      bannerEl.style.aspectRatio = `${w} / ${h}`;
+      if (isPortrait) {
+        bannerEl.style.width = 'auto';
+        bannerEl.style.height = 'min(64vh, 580px)';
+        bannerEl.style.maxWidth = '100%';
+      } else {
+        bannerEl.style.width = '100%';
+        bannerEl.style.height = 'auto';
+        bannerEl.style.maxWidth = '100%';
+      }
+
+      if (layoutState.splitDirection === 'vertical') {
+        bannerEl.classList.add('vertical-split');
+      } else {
+        bannerEl.classList.remove('vertical-split');
+      }
+
+      const orientText = isSquare ? '정방형' : (isPortrait ? '세로형' : '가로형');
+      const badgeEl = document.getElementById('current-ratio-badge');
+      if (badgeEl) {
+        badgeEl.textContent = `${formatNum(w)} : ${formatNum(h)} (${orientText})`;
+      }
+
+      document.getElementById('orient-landscape').classList.toggle('active', !isPortrait);
+      document.getElementById('orient-portrait').classList.toggle('active', isPortrait);
+      document.getElementById('split-horizontal').classList.toggle('active', layoutState.splitDirection === 'horizontal');
+      document.getElementById('split-vertical').classList.toggle('active', layoutState.splitDirection === 'vertical');
+
+      document.querySelectorAll('#ratio-presets .chip-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.preset === layoutState.preset);
+      });
+
+      const cwInput = document.getElementById('custom-w');
+      const chInput = document.getElementById('custom-h');
+      if (document.activeElement !== cwInput) cwInput.value = formatNum(w);
+      if (document.activeElement !== chInput) chInput.value = formatNum(h);
+      notifyResize();
+    }
+
+    function applyRatioPreset(presetKey, w, h) {
+      layoutState.preset = presetKey;
+      layoutState.aspectW = w;
+      layoutState.aspectH = h;
+      applyLayoutUI();
+      saveStateToStorage();
+    }
+
+    function setOrientation(targetOrient) {
+      const w = layoutState.aspectW;
+      const h = layoutState.aspectH;
+      if (Math.abs(w - h) < 0.001) return;
+
+      const longSide = Math.max(w, h);
+      const shortSide = Math.min(w, h);
+      if (targetOrient === 'landscape') {
+        layoutState.aspectW = longSide;
+        layoutState.aspectH = shortSide;
+      } else {
+        layoutState.aspectW = shortSide;
+        layoutState.aspectH = longSide;
+      }
+      applyLayoutUI();
+      saveStateToStorage();
+    }
+
+    function onCustomRatioInput() {
+      const wVal = parseFloat(document.getElementById('custom-w').value);
+      const hVal = parseFloat(document.getElementById('custom-h').value);
+      if (Number.isFinite(wVal) && Number.isFinite(hVal) && wVal > 0 && hVal > 0) {
+        layoutState.preset = 'custom';
+        layoutState.aspectW = Math.min(100, Math.max(0.1, wVal));
+        layoutState.aspectH = Math.min(100, Math.max(0.1, hVal));
+        applyLayoutUI();
+        saveStateToStorage();
+      }
+    }
+
+    function setSplitDirection(dir) {
+      layoutState.splitDirection = dir;
+      applyLayoutUI();
+      saveStateToStorage();
+    }
+
+    // 5. 색상 변환 유틸리티 (HEX <-> RGB <-> CMYK)
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      const toHex = (n) => Math.min(255, Math.max(0, Math.round(n))).toString(16).padStart(2, '0');
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+    }
+
+    function rgbToCmyk(r, g, b) {
+      const rn = r / 255;
+      const gn = g / 255;
+      const bn = b / 255;
+      const k = 1 - Math.max(rn, gn, bn);
+      if (k >= 1) {
+        return { c: 0, m: 0, y: 0, k: 100 };
+      }
+      return {
+        c: Math.round(((1 - rn - k) / (1 - k)) * 100),
+        m: Math.round(((1 - gn - k) / (1 - k)) * 100),
+        y: Math.round(((1 - bn - k) / (1 - k)) * 100),
+        k: Math.round(k * 100)
+      };
+    }
+
+    function cmykToRgb(c, m, y, k) {
+      const cn = Math.min(100, Math.max(0, c)) / 100;
+      const mn = Math.min(100, Math.max(0, m)) / 100;
+      const yn = Math.min(100, Math.max(0, y)) / 100;
+      const kn = Math.min(100, Math.max(0, k)) / 100;
+      return {
+        r: Math.round(255 * (1 - cn) * (1 - kn)),
+        g: Math.round(255 * (1 - mn) * (1 - kn)),
+        b: Math.round(255 * (1 - yn) * (1 - kn))
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // 6. 로고 백색 반전 및 흰색 바탕·여백 투명화 픽셀 처리기
+    function processLogoPixels(ctx, width, height, whiteLogo, punchWhite) {
+      const imgData = ctx.getImageData(0, 0, width, height);
+      const d = imgData.data;
+
+      let hasNonWhite = false;
+      if (punchWhite) {
+        for (let p = 0; p < d.length; p += 4) {
+          if (d[p + 3] > 10) {
+            const minC = Math.min(d[p], d[p + 1], d[p + 2]);
+            if (minC < 245) {
+              hasNonWhite = true;
+              break;
+            }
+          }
+        }
+      }
+
+      const shouldPunch = punchWhite && hasNonWhite;
+
+      for (let p = 0; p < d.length; p += 4) {
+        const a = d[p + 3];
+        if (a === 0) continue;
+
+        if (shouldPunch) {
+          const r = d[p];
+          const g = d[p + 1];
+          const b = d[p + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const chroma = maxC - minC;
+
+          if (chroma <= 24 && minC >= 225) {
+            if (minC >= 248 && chroma <= 8) {
+              d[p + 3] = 0;
+            } else {
+              const lumKeep = Math.max(0, (248 - minC) / 23);
+              const chromaKeep = Math.min(1, chroma / 24);
+              d[p + 3] = Math.round(a * Math.max(lumKeep, chromaKeep));
+            }
+          }
+        }
+
+        if (whiteLogo) {
+          d[p] = 255;
+          d[p + 1] = 255;
+          d[p + 2] = 255;
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function buildProcessedLogoDataUrl(rawSrc, whiteLogo, punchWhite, callback) {
+      const tempImg = new Image();
+      tempImg.onload = function () {
+        try {
+          const size = 900;
+          const off = document.createElement('canvas');
+          off.width = size;
+          off.height = size;
+          const ctx = off.getContext('2d');
+
+          const natW = tempImg.naturalWidth || size;
+          const natH = tempImg.naturalHeight || size;
+          const ratio = natW / natH;
+          let drawW = size;
+          let drawH = size;
+          if (ratio > 1) {
+            drawH = Math.round(size / ratio);
+          } else {
+            drawW = Math.round(size * ratio);
+          }
+          const ox = Math.round((size - drawW) / 2);
+          const oy = Math.round((size - drawH) / 2);
+
+          ctx.drawImage(tempImg, ox, oy, drawW, drawH);
+          processLogoPixels(ctx, size, size, whiteLogo, punchWhite);
+          callback(null, off.toDataURL('image/png'));
+        } catch (err) {
+          callback(err, null);
+        }
+      };
+      tempImg.onerror = function () {
+        callback(new Error('load_error'), null);
+      };
+      tempImg.src = rawSrc;
+    }
+
+    function refreshSlotLogoDisplay(index) {
+      const slot = slots[index];
+      const img = document.getElementById(`img-${index}`);
+      if (!img) return;
+
+      const seq = (slot._renderSeq || 0) + 1;
+      slot._renderSeq = seq;
+
+      if (!slot.whiteLogo && !slot.punchWhite) {
+        slot.processedSrc = null;
+        img.classList.remove('white-logo-fallback');
+        img.src = slot.rawImgSrc;
+        return;
+      }
+
+      buildProcessedLogoDataUrl(slot.rawImgSrc, slot.whiteLogo, slot.punchWhite, (err, dataUrl) => {
+        if (slot._renderSeq !== seq) return;
+        const currentImg = document.getElementById(`img-${index}`);
+        if (!currentImg) return;
+
+        if (!err && dataUrl) {
+          slot.processedSrc = dataUrl;
+          currentImg.classList.remove('white-logo-fallback');
+          currentImg.src = dataUrl;
+        } else {
+          slot.processedSrc = null;
+          if (slot.whiteLogo) {
+            currentImg.classList.add('white-logo-fallback');
+          } else {
+            currentImg.classList.remove('white-logo-fallback');
+          }
+          currentImg.src = slot.rawImgSrc;
+        }
+      });
+    }
+
+    // 7. 칸 개수 변경 및 전체 UI 렌더링
+    function setSlotCount(count) {
+      activeCount = Math.min(5, Math.max(2, count));
+      document.documentElement.style.setProperty('--slot-count', activeCount);
+
+      document.querySelectorAll('#count-group .seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.count) === activeCount);
+      });
+
+      renderBanner();
+      renderSlotControls();
+      saveStateToStorage();
+      notifyResize();
+    }
+
+    function renderBanner() {
+      const bannerEl = document.getElementById('banner');
+      bannerEl.innerHTML = '';
+
+      for (let i = 0; i < activeCount; i++) {
+        const slot = slots[i];
+        const panel = document.createElement('div');
+        panel.className = 'panel';
+        panel.id = `panel-${i}`;
+        panel.style.backgroundColor = slot.hex;
+        panel.onclick = (e) => handlePanelClick(e, `file-${i}`);
+
+        const img = document.createElement('img');
+        img.id = `img-${i}`;
+        img.alt = `${slot.name || `${i + 1}번 기관`} 엠블럼`;
+
+        const placeholder = document.createElement('span');
+        placeholder.id = `ph-${i}`;
+        placeholder.className = 'placeholder';
+        placeholder.innerHTML = `+ ${escapeHtml(slot.name || `${i + 1}번 칸`)}<br>로고 넣기`;
+
+        img.onload = function () {
+          this.style.display = 'block';
+          placeholder.style.display = 'none';
+        };
+        img.onerror = function () {
+          this.style.display = 'none';
+          placeholder.style.display = 'flex';
+        };
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.id = `file-${i}`;
+        fileInput.accept = '.svg,image/*';
+        fileInput.hidden = true;
+        fileInput.onchange = function () {
+          loadOriginalLogo(this, i);
+        };
+
+        panel.appendChild(img);
+        panel.appendChild(placeholder);
+        panel.appendChild(fileInput);
+        bannerEl.appendChild(panel);
+
+        refreshSlotLogoDisplay(i);
+      }
+
+      const progressEl = document.createElement('div');
+      progressEl.id = 'hold-progress';
+      progressEl.className = 'hold-progress';
+      bannerEl.appendChild(progressEl);
+    }
+
+    function renderSlotControls() {
+      const gridEl = document.getElementById('slot-grid');
+      gridEl.innerHTML = '';
+
+      for (let i = 0; i < activeCount; i++) {
+        const slot = slots[i];
+        const rgb = hexToRgb(slot.hex);
+        const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+
+        const card = document.createElement('div');
+        card.className = 'slot-box';
+        card.innerHTML = `
+          <div class="slot-header"><span>${i + 1}번 칸</span></div>
+          <input type="text" id="name-${i}" class="name-input" value="${escapeHtml(slot.name)}"
+                 placeholder="학교/기관명 입력" oninput="updateSlotName(${i}, this.value)">
+
+          <div class="hex-row">
+            <input type="color" id="picker-${i}" value="${slot.hex}"
+                   oninput="onPickerChange(${i}, this.value)">
+            <input type="text" id="hex-${i}" value="${slot.hex}" maxlength="7" spellcheck="false"
+                   oninput="onHexChange(${i}, this.value)" onblur="onHexBlur(${i})">
+          </div>
+
+          <div class="pantone-wrap">
+            <label class="pantone-field" id="pt-wrap-${i}" title="Pantone 코드 입력 (예: 2192 C, 3435 C, 294 U)">
+              <span class="pantone-tag">PANTONE</span>
+              <input type="text" id="pantone-${i}" list="pantone-list" value="${escapeHtml(slot.pantone)}"
+                     placeholder="예: 2192 C, 3435 C, Reflex Blue" spellcheck="false"
+                     oninput="onPantoneChange(${i}, this.value)" onblur="onPantoneBlur(${i})">
+            </label>
+            <div class="pantone-status" id="pt-status-${i}"></div>
+          </div>
+
+          <div class="channel-block">
+            <span class="channel-title">RGB (0~255)</span>
+            <div class="channel-inputs rgb-grid">
+              <label class="num-field"><span>R</span><input type="number" id="r-${i}" min="0" max="255" value="${rgb.r}" oninput="onRgbChange(${i})" onblur="onRgbBlur(${i})"></label>
+              <label class="num-field"><span>G</span><input type="number" id="g-${i}" min="0" max="255" value="${rgb.g}" oninput="onRgbChange(${i})" onblur="onRgbBlur(${i})"></label>
+              <label class="num-field"><span>B</span><input type="number" id="b-${i}" min="0" max="255" value="${rgb.b}" oninput="onRgbChange(${i})" onblur="onRgbBlur(${i})"></label>
+            </div>
+          </div>
+
+          <div class="channel-block">
+            <span class="channel-title">CMYK (0~100%)</span>
+            <div class="channel-inputs cmyk-grid">
+              <label class="num-field"><span>C</span><input type="number" id="c-${i}" min="0" max="100" value="${cmyk.c}" oninput="onCmykChange(${i})" onblur="onCmykBlur(${i})"></label>
+              <label class="num-field"><span>M</span><input type="number" id="m-${i}" min="0" max="100" value="${cmyk.m}" oninput="onCmykChange(${i})" onblur="onCmykBlur(${i})"></label>
+              <label class="num-field"><span>Y</span><input type="number" id="y-${i}" min="0" max="100" value="${cmyk.y}" oninput="onCmykChange(${i})" onblur="onCmykBlur(${i})"></label>
+              <label class="num-field"><span>K</span><input type="number" id="k-${i}" min="0" max="100" value="${cmyk.k}" oninput="onCmykChange(${i})" onblur="onCmykBlur(${i})"></label>
+            </div>
+          </div>
+
+          <div class="invert-group">
+            <label class="invert-toggle">
+              <input type="checkbox" ${slot.whiteLogo ? 'checked' : ''} onchange="toggleWhiteLogo(${i}, this.checked)">
+              로고 흰색 반전 적용
+            </label>
+            <label class="invert-toggle" title="로고 자체에 불투명 흰 배경이나 흰 선이 있을 때 투명화합니다">
+              <input type="checkbox" ${slot.punchWhite ? 'checked' : ''} onchange="togglePunchWhite(${i}, this.checked)">
+              흰색 바탕·여백 투명화
+            </label>
+          </div>
+        `;
+        gridEl.appendChild(card);
+        updatePantoneStatusUI(i, slot.pantone);
+      }
+    }
+
+    function updatePantoneStatusUI(index, value) {
+      const wrap = document.getElementById(`pt-wrap-${index}`);
+      const statusEl = document.getElementById(`pt-status-${index}`);
+      if (!wrap || !statusEl) return;
+
+      const trimmed = (value || '').trim();
+      if (!trimmed) {
+        wrap.classList.remove('is-unknown');
+        statusEl.className = 'pantone-status';
+        statusEl.textContent = '';
+        return;
+      }
+
+      if (trimmed.startsWith('≈')) {
+        wrap.classList.remove('is-unknown');
+        statusEl.className = 'pantone-status approx';
+        statusEl.textContent = '입력값과 가장 가까운 팬톤 근사색';
+        return;
+      }
+
+      const resolved = resolvePantoneInput(trimmed);
+      if (resolved) {
+        wrap.classList.remove('is-unknown');
+        statusEl.className = 'pantone-status ok';
+        statusEl.textContent = `✓ ${resolved.code} (${resolved.hex}) 적용됨`;
+      } else {
+        wrap.classList.add('is-unknown');
+        statusEl.className = 'pantone-status err';
+        statusEl.textContent = '! 미등록 코드 — 공식 HEX·RGB·CMYK 입력';
+      }
+    }
+
+    function refreshAllPantoneStatuses() {
+      for (let i = 0; i < activeCount; i++) {
+        const currentVal = slots[i].pantone;
+        if (currentVal && !currentVal.startsWith('≈')) {
+          const resolved = resolvePantoneInput(currentVal);
+          if (resolved) {
+            applyColorToSlot(i, resolved.hex, 'pantone', resolved.code);
+          }
+        }
+        updatePantoneStatusUI(i, slots[i].pantone);
+      }
+    }
+
+    // 8. 개별 슬롯 속성 변경 및 Data URL 기반 비파괴 로고 로드
+    function updateSlotName(index, rawName) {
+      slots[index].name = rawName;
+      const label = rawName.trim() || `${index + 1}번 칸`;
+      const ph = document.getElementById(`ph-${index}`);
+      const img = document.getElementById(`img-${index}`);
+      if (ph) ph.innerHTML = `+ ${escapeHtml(label)}<br>로고 넣기`;
+      if (img) img.alt = `${label} 엠블럼`;
+      saveStateToStorage();
+    }
+
+    function loadOriginalLogo(input, index) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+
+      if (isSvg) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(ev.target.result, 'image/svg+xml');
+            const svg = doc.querySelector('svg');
+            if (svg) {
+              if (!svg.hasAttribute('viewBox')) {
+                const w = parseFloat(svg.getAttribute('width')) || 1000;
+                const h = parseFloat(svg.getAttribute('height')) || 1000;
+                svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+              }
+              if (!svg.hasAttribute('width') || !svg.hasAttribute('height')) {
+                const vb = (svg.getAttribute('viewBox') || '0 0 1000 1000').trim().split(/[\s,]+/);
+                const vbW = parseFloat(vb[2]) || 1000;
+                const vbH = parseFloat(vb[3]) || 1000;
+                const scaleFactor = 1000 / Math.max(vbW, vbH);
+                svg.setAttribute('width', String(Math.round(vbW * scaleFactor)));
+                svg.setAttribute('height', String(Math.round(vbH * scaleFactor)));
+              }
+              const serialized = new XMLSerializer().serializeToString(svg);
+              const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
+              slots[index].rawImgSrc = svgDataUrl;
+              refreshSlotLogoDisplay(index);
+              return;
+            }
+          } catch (e) { /* 무시 */ }
+
+          const fallbackReader = new FileReader();
+          fallbackReader.onload = (e2) => {
+            slots[index].rawImgSrc = e2.target.result;
+            refreshSlotLogoDisplay(index);
+          };
+          fallbackReader.readAsDataURL(file);
+        };
+        reader.readAsText(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          slots[index].rawImgSrc = ev.target.result;
+          refreshSlotLogoDisplay(index);
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function toggleWhiteLogo(index, enabled) {
+      slots[index].whiteLogo = enabled;
+      refreshSlotLogoDisplay(index);
+      saveStateToStorage();
+    }
+
+    function togglePunchWhite(index, enabled) {
+      slots[index].punchWhite = enabled;
+      refreshSlotLogoDisplay(index);
+      saveStateToStorage();
+    }
+
+    function applyColorToSlot(index, hex, source, pantoneCode) {
+      const upperHex = hex.toUpperCase();
+      slots[index].hex = upperHex;
+
+      const panel = document.getElementById(`panel-${index}`);
+      if (panel) panel.style.backgroundColor = upperHex;
+
+      const rgb = hexToRgb(upperHex);
+      const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+
+      if (source !== 'picker') {
+        const picker = document.getElementById(`picker-${index}`);
+        if (picker) picker.value = upperHex;
+      }
+      if (source !== 'hex') {
+        const hexInput = document.getElementById(`hex-${index}`);
+        if (hexInput) hexInput.value = upperHex;
+      }
+      if (source !== 'pantone') {
+        const nearestPantone = findNearestPantone(upperHex);
+        slots[index].pantone = nearestPantone;
+        const ptInput = document.getElementById(`pantone-${index}`);
+        if (ptInput) ptInput.value = nearestPantone;
+      } else if (pantoneCode) {
+        slots[index].pantone = pantoneCode;
+      }
+      if (source !== 'rgb') {
+        document.getElementById(`r-${index}`).value = rgb.r;
+        document.getElementById(`g-${index}`).value = rgb.g;
+        document.getElementById(`b-${index}`).value = rgb.b;
+      }
+      if (source !== 'cmyk') {
+        document.getElementById(`c-${index}`).value = cmyk.c;
+        document.getElementById(`m-${index}`).value = cmyk.m;
+        document.getElementById(`y-${index}`).value = cmyk.y;
+        document.getElementById(`k-${index}`).value = cmyk.k;
+      }
+
+      updatePantoneStatusUI(index, slots[index].pantone);
+      saveStateToStorage();
+    }
+
+    function onPickerChange(index, hexValue) {
+      applyColorToSlot(index, hexValue, 'picker');
+    }
+
+    function onHexChange(index, rawValue) {
+      let cleaned = rawValue.trim();
+      if (!cleaned.startsWith('#')) cleaned = '#' + cleaned;
+      if (/^#[0-9A-Fa-f]{6}$/.test(cleaned)) {
+        applyColorToSlot(index, cleaned, 'hex');
+      } else if (/^#[0-9A-Fa-f]{3}$/.test(cleaned)) {
+        const expanded = '#' + cleaned[1] + cleaned[1] + cleaned[2] + cleaned[2] + cleaned[3] + cleaned[3];
+        applyColorToSlot(index, expanded, 'hex');
+      }
+    }
+
+    function onHexBlur(index) {
+      const hexInput = document.getElementById(`hex-${index}`);
+      if (hexInput) hexInput.value = slots[index].hex;
+    }
+
+    function onPantoneChange(index, rawValue) {
+      slots[index].pantone = rawValue;
+      const resolved = resolvePantoneInput(rawValue);
+      if (resolved) {
+        applyColorToSlot(index, resolved.hex, 'pantone', resolved.code);
+      } else {
+        updatePantoneStatusUI(index, rawValue);
+      }
+    }
+
+    function onPantoneBlur(index) {
+      const ptInput = document.getElementById(`pantone-${index}`);
+      if (!ptInput) return;
+      const resolved = resolvePantoneInput(ptInput.value);
+      if (resolved) {
+        slots[index].pantone = resolved.code;
+        ptInput.value = resolved.code;
+        updatePantoneStatusUI(index, resolved.code);
+        saveStateToStorage();
+      } else if (!ptInput.value.trim()) {
+        const nearest = findNearestPantone(slots[index].hex);
+        slots[index].pantone = nearest;
+        ptInput.value = nearest;
+        updatePantoneStatusUI(index, nearest);
+        saveStateToStorage();
+      }
+    }
+
+    function onRgbChange(index) {
+      const r = parseInt(document.getElementById(`r-${index}`).value, 10) || 0;
+      const g = parseInt(document.getElementById(`g-${index}`).value, 10) || 0;
+      const b = parseInt(document.getElementById(`b-${index}`).value, 10) || 0;
+      const hex = rgbToHex(r, g, b);
+      applyColorToSlot(index, hex, 'rgb');
+    }
+
+    function onRgbBlur(index) {
+      const rgb = hexToRgb(slots[index].hex);
+      document.getElementById(`r-${index}`).value = rgb.r;
+      document.getElementById(`g-${index}`).value = rgb.g;
+      document.getElementById(`b-${index}`).value = rgb.b;
+    }
+
+    function onCmykChange(index) {
+      const c = parseFloat(document.getElementById(`c-${index}`).value) || 0;
+      const m = parseFloat(document.getElementById(`m-${index}`).value) || 0;
+      const y = parseFloat(document.getElementById(`y-${index}`).value) || 0;
+      const k = parseFloat(document.getElementById(`k-${index}`).value) || 0;
+      const rgb = cmykToRgb(c, m, y, k);
+      const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+      applyColorToSlot(index, hex, 'cmyk');
+    }
+
+    function onCmykBlur(index) {
+      ['c', 'm', 'y', 'k'].forEach((ch) => {
+        const el = document.getElementById(`${ch}-${index}`);
+        const val = parseFloat(el.value);
+        el.value = Number.isNaN(val) ? 0 : Math.min(100, Math.max(0, Math.round(val)));
+      });
+    }
+
+    // 9. PC 우클릭 & 모바일 꾹 누르기 저장 처리
+    const bannerContainer = document.getElementById('banner');
+    const HOLD_DURATION = 600;
+    let holdTimer = null;
+    let longPressTriggered = false;
+    let isTouchInteraction = false;
+    let touchResetTimer = null;
+    let startX = 0;
+    let startY = 0;
+
+    function handlePanelClick(event, fileInputId) {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      document.getElementById(fileInputId).click();
+    }
+
+    bannerContainer.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (isTouchInteraction || longPressTriggered) return;
+      downloadBannerOnly();
+    });
+
+    bannerContainer.addEventListener('touchstart', (e) => {
+      clearTimeout(touchResetTimer);
+      isTouchInteraction = true;
+      longPressTriggered = false;
+
+      if (e.touches && e.touches[0]) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }
+
+      const progressEl = document.getElementById('hold-progress');
+      if (progressEl) {
+        progressEl.style.transition = 'none';
+        progressEl.style.width = '0%';
+        requestAnimationFrame(() => {
+          progressEl.style.transition = `width ${HOLD_DURATION}ms linear`;
+          progressEl.style.width = '100%';
+        });
+      }
+
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        longPressTriggered = true;
+        resetProgress();
+        downloadBannerOnly();
+      }, HOLD_DURATION);
+    }, { passive: true });
+
+    bannerContainer.addEventListener('touchmove', (e) => {
+      if (!holdTimer || !e.touches || !e.touches[0]) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (Math.hypot(dx, dy) > 10) {
+        cancelTouchHold();
+      }
+    }, { passive: true });
+
+    bannerContainer.addEventListener('touchend', () => {
+      cancelTouchHold();
+      touchResetTimer = setTimeout(() => {
+        isTouchInteraction = false;
+      }, 800);
+    });
+
+    bannerContainer.addEventListener('touchcancel', () => {
+      cancelTouchHold();
+      isTouchInteraction = false;
+    });
+
+    function cancelTouchHold() {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      resetProgress();
+    }
+
+    function resetProgress() {
+      const progressEl = document.getElementById('hold-progress');
+      if (progressEl) {
+        progressEl.style.transition = 'none';
+        progressEl.style.width = '0%';
+      }
+    }
+
+    // 10. 하얀 배경 여백 없이 순수 컬러 배너만 선택한 비율 그대로 PNG 저장
+    function downloadBannerOnly() {
+      const wRatio = Math.min(100, Math.max(0.1, Number(layoutState.aspectW) || 3));
+      const hRatio = Math.min(100, Math.max(0.1, Number(layoutState.aspectH) || 1.54));
+      const longEdge = 3200;
+
+      let exportW, exportH;
+      if (wRatio >= hRatio) {
+        exportW = longEdge;
+        exportH = Math.max(1, Math.round(longEdge * (hRatio / wRatio)));
+      } else {
+        exportH = longEdge;
+        exportW = Math.max(1, Math.round(longEdge * (wRatio / hRatio)));
+      }
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = exportW;
+      outCanvas.height = exportH;
+      const ctx = outCanvas.getContext('2d');
+
+      const isVertical = layoutState.splitDirection === 'vertical';
+
+      for (let i = 0; i < activeCount; i++) {
+        const imgEl = document.getElementById(`img-${i}`);
+
+        let x, y, w, h;
+        if (isVertical) {
+          const stepH = exportH / activeCount;
+          x = 0;
+          y = Math.round(i * stepH);
+          w = exportW;
+          h = Math.round((i + 1) * stepH) - y;
+        } else {
+          const stepW = exportW / activeCount;
+          x = Math.round(i * stepW);
+          y = 0;
+          w = Math.round((i + 1) * stepW) - x;
+          h = exportH;
+        }
+
+        ctx.fillStyle = slots[i].hex;
+        ctx.fillRect(x, y, w, h);
+
+        if (imgEl && imgEl.style.display !== 'none' && imgEl.complete) {
+          const boxW = Math.max(1, Math.round(w * 0.68));
+          const boxH = Math.max(1, Math.round(h * 0.68));
+
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = boxW;
+          offCanvas.height = boxH;
+          const offCtx = offCanvas.getContext('2d');
+
+          const natRatio = (imgEl.naturalWidth && imgEl.naturalHeight)
+            ? (imgEl.naturalWidth / imgEl.naturalHeight)
+            : 1;
+          const boxRatio = boxW / boxH;
+          let renderW = boxW;
+          let renderH = boxH;
+
+          if (natRatio > boxRatio) {
+            renderH = Math.max(1, Math.round(boxW / natRatio));
+          } else {
+            renderW = Math.max(1, Math.round(boxH * natRatio));
+          }
+          const offsetX = Math.round((boxW - renderW) / 2);
+          const offsetY = Math.round((boxH - renderH) / 2);
+
+          offCtx.drawImage(imgEl, offsetX, offsetY, renderW, renderH);
+
+          if ((slots[i].whiteLogo || slots[i].punchWhite) && !slots[i].processedSrc) {
+            processLogoPixels(offCtx, boxW, boxH, slots[i].whiteLogo, slots[i].punchWhite);
+          }
+
+          const drawX = Math.round(x + (w - boxW) / 2);
+          const drawY = Math.round(y + (h - boxH) / 2);
+          ctx.drawImage(offCanvas, drawX, drawY);
+        }
+      }
+
+      const names = slots.slice(0, activeCount).map((s, idx) => s.name.trim() || `${idx + 1}`);
+      const ratioTag = `${formatNum(wRatio)}x${formatNum(hRatio)}`;
+      const filename = `${names.join('_')}_banner_${ratioTag}.png`.replace(/[\\/:*?"<>|]/g, '_');
+
+      outCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`저장 완료 (${exportW}×${exportH}): ${filename}`);
+      }, 'image/png');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    // 11. CPG playground.js iframe 연동 (다크모드 · 높이 동기화)
+    let lastSentHeight = 0;
+
+    function notifyResize() {
+      if (window.parent === window) return;
+      const ws = document.querySelector('.workspace');
+      if (!ws) return;
+      const bodyStyle = window.getComputedStyle(document.body);
+      const padTop = parseFloat(bodyStyle.paddingTop) || 0;
+      const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+      const height = Math.ceil(ws.getBoundingClientRect().height + padTop + padBottom + 2);
+      if (height === lastSentHeight) return;
+      lastSentHeight = height;
+
+      const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
+      try {
+        window.parent.postMessage({ type: 'cpg:resize', height }, targetOrigin);
+      } catch (e) { /* 무시 */ }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.source !== window.parent) return;
+      if (
+        e.origin !== window.location.origin &&
+        !(window.location.protocol === 'file:' && e.origin === 'null')
+      ) {
+        return;
+      }
+      if (e.data && e.data.type === 'cpg:theme') {
+        document.documentElement.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      }
+    });
+
+    try {
+      if (window.parent && window.parent !== window) {
+        const parentTheme = window.parent.document?.documentElement?.dataset?.theme;
+        if (parentTheme === 'dark' || parentTheme === 'light') {
+          document.documentElement.dataset.theme = parentTheme;
+        }
+      }
+    } catch (e) { /* 무시 */ }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const wsEl = document.querySelector('.workspace');
+      if (wsEl) {
+        const ro = new ResizeObserver(() => notifyResize());
+        ro.observe(wsEl);
+      }
+    }
+
+    // 초기화 실행
+    restoreStateFromStorage();
+    applyLayoutUI();
+    setSlotCount(activeCount);
+    loadFullPantoneLibrary();
+  </script>
+</body>
+</html>
