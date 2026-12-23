@@ -40,6 +40,7 @@ import { renderContactView } from "./views/contact.js";
 const STORAGE_KEYS = Object.freeze({
   LANG: "cpg_lang",
   THEME: "cpg_theme",
+  THEME_OS: "cpg_theme_os",
   LEGACY_LANG: "cpg-lang",
   LEGACY_THEME: "cpg-theme",
   ARCHIVE_CACHE: "cpg_archive_cache_v1",
@@ -264,6 +265,94 @@ function renderNavigation(activeId) {
   mobileNav?.replaceChildren(buildLinks());
 }
 
+/** @type {MediaQueryList | null} */
+const colorMq =
+  typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+
+/**
+ * @param {string | null | undefined} value
+ * @returns {value is "dark" | "light"}
+ */
+function isThemeValue(value) {
+  return value === "dark" || value === "light";
+}
+
+/**
+ * @returns {"dark" | "light"}
+ */
+function getOsTheme() {
+  return colorMq && colorMq.matches ? "dark" : "light";
+}
+
+/** @type {"dark" | "light"} */
+let lastOsTheme = getOsTheme();
+
+function syncThemeButton() {
+  const themeBtn = document.getElementById("themeBtn");
+  if (!themeBtn) return;
+  const isDark = root.dataset.theme === "dark";
+  const isKo = currentLang === "ko";
+  themeBtn.setAttribute("aria-checked", String(isDark));
+  themeBtn.setAttribute("aria-label", isKo ? "다크 모드" : "Dark mode");
+  themeBtn.setAttribute(
+    "title",
+    isDark
+      ? isKo
+        ? "라이트 모드로 전환"
+        : "Switch to light mode"
+      : isKo
+      ? "다크 모드로 전환"
+      : "Switch to dark mode"
+  );
+}
+
+/**
+ * @param {"dark" | "light"} nextTheme
+ * @param {"dark" | "light"} osTheme
+ * @param {boolean} [shouldPersist=true]
+ */
+function applyTheme(nextTheme, osTheme, shouldPersist = true) {
+  lastOsTheme = osTheme;
+  root.dataset.theme = nextTheme;
+  syncThemeButton();
+  if (!shouldPersist) return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.THEME, nextTheme);
+    localStorage.setItem(STORAGE_KEYS.THEME_OS, osTheme);
+    localStorage.removeItem(STORAGE_KEYS.LEGACY_THEME);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * 마지막 변경 우선(Last-Write-Wins) 기준 테마 계산
+ * @param {boolean} isOsEvent OS prefers-color-scheme change 이벤트 여부
+ * @returns {{ next: "dark" | "light", osTheme: "dark" | "light", shouldPersist: boolean }}
+ */
+function resolveSyncedTheme(isOsEvent) {
+  const osTheme = getOsTheme();
+  if (isOsEvent) {
+    return { next: osTheme, osTheme, shouldPersist: true };
+  }
+  try {
+    const savedOs = localStorage.getItem(STORAGE_KEYS.THEME_OS);
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+    const hasLegacy = localStorage.getItem(STORAGE_KEYS.LEGACY_THEME) !== null;
+    if (isThemeValue(savedTheme) && savedOs === osTheme) {
+      return { next: savedTheme, osTheme, shouldPersist: hasLegacy };
+    }
+    return { next: osTheme, osTheme, shouldPersist: true };
+  } catch {
+    // 저장소 제한 시 OS가 실제로 바뀐 경우에만 현재 메모리 상태를 덮어씀
+    const current = isThemeValue(root.dataset.theme) ? root.dataset.theme : osTheme;
+    const next = osTheme !== lastOsTheme ? osTheme : current;
+    return { next, osTheme, shouldPersist: false };
+  }
+}
+
 function updateStaticUI() {
   const brandName = document.getElementById("brandNameText");
   const langBtn = document.getElementById("langBtn");
@@ -287,6 +376,7 @@ function updateStaticUI() {
   if (footerArchive) footerArchive.textContent = t(currentLang, "footer.archive");
   if (footerContact) footerContact.textContent = t(currentLang, "footer.contact");
 
+  syncThemeButton();
   root.dataset.i18nReady = "1";
 }
 
@@ -607,12 +697,42 @@ function bindEvents() {
 
   document.getElementById("themeBtn")?.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem(STORAGE_KEYS.THEME, next);
-      localStorage.removeItem(STORAGE_KEYS.LEGACY_THEME);
-    } catch {
-      // ignore
+    applyTheme(next, getOsTheme(), true);
+  });
+
+  const syncThemeFromEnv = () => {
+    const { next, osTheme, shouldPersist } = resolveSyncedTheme(false);
+    applyTheme(next, osTheme, shouldPersist);
+  };
+
+  if (colorMq) {
+    const onOsThemeChange = () => {
+      const { next, osTheme } = resolveSyncedTheme(true);
+      applyTheme(next, osTheme, true);
+    };
+    if (typeof colorMq.addEventListener === "function") {
+      colorMq.addEventListener("change", onOsThemeChange);
+    } else if (typeof colorMq.addListener === "function") {
+      colorMq.addListener(onOsThemeChange);
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      syncThemeFromEnv();
+    }
+  });
+
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) {
+      syncThemeFromEnv();
+    }
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEYS.THEME || e.key === STORAGE_KEYS.THEME_OS || e.key === null) {
+      const { next, osTheme } = resolveSyncedTheme(false);
+      applyTheme(next, osTheme, false);
     }
   });
 
