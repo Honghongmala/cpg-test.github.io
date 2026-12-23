@@ -9,19 +9,26 @@
   <!-- 1. 다크모드·언어 깜빡임(FOUC) 방지 최상단 인라인 스니펫 -->
   <script>
     (function () {
+      var osTheme =
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      var theme = osTheme;
+      var finalLang = "ko";
+
       try {
+        var savedOs = localStorage.getItem("cpg_theme_os");
         var savedTheme =
           localStorage.getItem("cpg_theme") || localStorage.getItem("cpg-theme");
-        var prefersDark =
-          window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme =
-          savedTheme === "dark" || savedTheme === "light"
+        theme =
+          (savedTheme === "dark" || savedTheme === "light") && savedOs === osTheme
             ? savedTheme
-            : prefersDark
-            ? "dark"
-            : "light";
-        document.documentElement.setAttribute("data-theme", theme);
+            : osTheme;
+
+        localStorage.setItem("cpg_theme", theme);
+        localStorage.setItem("cpg_theme_os", osTheme);
+        localStorage.removeItem("cpg-theme");
 
         var params = new URLSearchParams(window.location.search);
         var urlLang = params.get("lang");
@@ -30,22 +37,21 @@
           localStorage.getItem("cpg_lang") ||
           localStorage.getItem("cpg-lang") ||
           ((navigator.language || "ko").toLowerCase().startsWith("ko") ? "ko" : "en");
-        var finalLang = savedLang === "en" ? "en" : "ko";
-        document.documentElement.lang = finalLang;
-        document.documentElement.dataset.lang = finalLang;
-      } catch (_) {
-        document.documentElement.setAttribute("data-theme", "light");
-        document.documentElement.lang = "ko";
-        document.documentElement.dataset.lang = "ko";
+        finalLang = savedLang === "en" ? "en" : "ko";
+      } catch (_) {}
+
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.lang = finalLang;
+      document.documentElement.dataset.lang = finalLang;
+
+      if (finalLang === "en") {
+        setTimeout(function () {
+          if (!document.documentElement.dataset.i18nReady) {
+            document.documentElement.dataset.i18nReady = "1";
+          }
+        }, 1500);
       }
     })();
-    if (finalLang === "en") {
-  setTimeout(function () {
-    if (!document.documentElement.dataset.i18nReady) {
-      document.documentElement.dataset.i18nReady = "1";
-    }
-  }, 1500);
-}
   </script>
 
   <!-- 2. 웹폰트 (Pretendard + Inter + JetBrains Mono + Noto Sans KR) -->
@@ -90,8 +96,8 @@
 
   <!-- 6. 애플리케이션 진입점 (ES Module) -->
   <script type="module" src="./assets/app.js"></script>
-<style>
- <style>
+
+  <style>
     /* 1. 세로 스크롤바 공간을 항상 예약 → 헤더·본문 좌우 흔들림(CLS) 차단 */
     html {
       scrollbar-gutter: stable;
@@ -118,7 +124,6 @@
       visibility: hidden;
     }
   </style>
-</style>
 </head>
 <body>
   <a href="#app" class="skip-link" id="skipLink">본문으로 바로가기</a>
@@ -135,7 +140,25 @@
       <div class="tools">
         <button type="button" class="tool-btn" id="searchBtn" aria-expanded="false" aria-controls="searchPanel" aria-label="Search" title="Search (Ctrl+K)">⌕</button>
         <button type="button" class="tool-btn" id="langBtn" aria-label="Switch Language">EN</button>
-        <button type="button" class="tool-btn" id="themeBtn" aria-label="Toggle Color Theme">◐</button>
+        <button
+          type="button"
+          class="tool-btn theme-switch"
+          id="themeBtn"
+          role="switch"
+          aria-checked="false"
+          aria-label="다크 모드"
+          title="다크 모드로 전환"
+        >
+          <span class="theme-switch-knob" aria-hidden="true">
+            <svg class="theme-icon icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg class="theme-icon icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" fill="currentColor" />
+              <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          </span>
+        </button>
         <button type="button" class="tool-btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="Open Navigation Menu">☰</button>
       </div>
     </div>
