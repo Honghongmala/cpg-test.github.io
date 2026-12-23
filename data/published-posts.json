@@ -3,23 +3,23 @@
     "id": "2026-12-23-001-yi2sfg",
     "status": "published",
     "progressStatus": "in_progress",
-    "featured": false,
+    "featured": true,
     "date": "2026-12-23",
     "categoryId": "math",
     "authorIds": [
-      "member-kth"
+      "member-hyk"
     ],
     "tags": [],
-    "titleKo": "12/23 1차 원고",
+    "titleKo": "테스트",
     "titleEn": "",
-    "summaryKo": "일차",
+    "summaryKo": "테스트",
     "summaryEn": "",
-    "bodyMdKo": "일차",
+    "bodyMdKo": "아아아아아아ㅏ아아아아 $\\frac{a}{b}\\int_{0}^{\\infty} f(x)\\,dx\\sum_{n=1}^{\\infty} a_n$",
     "bodyMdEn": "",
-    "bodyUpdatedAtKo": "2026-12-22T15:16:40.047Z",
+    "bodyUpdatedAtKo": "2026-12-23T10:07:50.208Z",
     "bodyUpdatedAtEn": null,
     "references": [],
-    "bodyPlainKo": "일차",
+    "bodyPlainKo": "아아아아아아ㅏ아아아아 a b 0 ^ f(x) ,dx n=1 ^ a n",
     "bodyPlainEn": ""
   },
   {
