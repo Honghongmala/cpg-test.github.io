@@ -175,6 +175,72 @@ button { font: inherit; cursor: pointer; }
 }
 
 .tool-btn:hover { border-color: var(--accent); }
+#themeBtn.theme-switch {
+  position: relative;
+  width: 56px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+#themeBtn.theme-switch:hover {
+  border-color: var(--accent);
+}
+
+.theme-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #a16207;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 2px rgba(20, 35, 60, 0.16);
+  transform: translateX(22px); /* 내부 54 - 좌3 - 노브26 - 우3 */
+  transition: transform 0.22s ease, background-color 0.22s ease, color 0.22s ease;
+}
+
+.theme-switch-knob .theme-icon {
+  grid-area: 1 / 1;
+  display: block;
+  transition: opacity 0.18s ease;
+}
+
+/* 라이트 모드: 오른쪽 노브 + 해 */
+.theme-switch-knob .icon-sun { opacity: 1; }
+.theme-switch-knob .icon-moon { opacity: 0; }
+
+/* 다크 모드: 왼쪽 노브 + 달 */
+[data-theme="dark"] #themeBtn.theme-switch {
+  background: #090f19;
+}
+
+[data-theme="dark"] .theme-switch-knob {
+  transform: translateX(0);
+  background: #1f2e45;
+  color: #9dbcf0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .theme-switch-knob .icon-sun { opacity: 0; }
+[data-theme="dark"] .theme-switch-knob .icon-moon { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  #themeBtn.theme-switch,
+  .theme-switch-knob,
+  .theme-switch-knob .theme-icon {
+    transition: none;
+  }
+}
 .menu-btn { display: none; }
 
 .mobile-nav { display: none; }
