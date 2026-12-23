@@ -5,22 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>대학 · 기관 UI 엠블럼 배너 제작기</title>
   <script>
-    // 첫 페인트 전에 부모(또는 localStorage) 테마를 동기 적용하고 초기 전환 애니메이션 차단
+    // 첫 페인트 전에 부모(임베드) 또는 OS 스냅샷 기반 테마(단독)를 동기 적용하고 초기 전환 애니메이션 차단
     (function () {
       var docEl = document.documentElement;
       docEl.classList.add('is-init');
+      var osTheme =
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
+      var theme = osTheme;
       try {
-        var theme = null;
+        var fromParent = null;
         if (window.parent && window.parent !== window) {
-          theme = window.parent.document.documentElement.dataset.theme;
+          fromParent = window.parent.document.documentElement.dataset.theme;
         }
-        if (theme !== 'dark' && theme !== 'light') {
-          theme = localStorage.getItem('cpg_theme') || localStorage.getItem('cpg-theme');
-        }
-        if (theme === 'dark' || theme === 'light') {
-          docEl.setAttribute('data-theme', theme);
+        if (fromParent === 'dark' || fromParent === 'light') {
+          theme = fromParent;
+        } else {
+          var savedOs = localStorage.getItem('cpg_theme_os');
+          var savedTheme =
+            localStorage.getItem('cpg_theme') || localStorage.getItem('cpg-theme');
+          theme =
+            (savedTheme === 'dark' || savedTheme === 'light') && savedOs === osTheme
+              ? savedTheme
+              : osTheme;
+          if (window.parent === window) {
+            localStorage.setItem('cpg_theme', theme);
+            localStorage.setItem('cpg_theme_os', osTheme);
+            localStorage.removeItem('cpg-theme');
+          }
         }
       } catch (e) { /* 교차 출처/저장소 제한 무시 */ }
+      docEl.setAttribute('data-theme', theme);
     })();
   </script>
   <style>
@@ -2191,7 +2208,64 @@
       if (
         e.origin !== window.location.origin &&
         !(window.location.protocol === 'file:' && e.origin === 'null')
-      ) {
+      )
+// 단독 새 탭 실행 시 실시간 OS 변경(예약 포함), 탭 복귀, 타 탭 변경 동기화
+    if (window.parent === window) {
+      const colorMq = window.matchMedia
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+
+      const writeStandaloneTheme = (nextTheme, osTheme) => {
+        document.documentElement.dataset.theme = nextTheme;
+        try {
+          localStorage.setItem('cpg_theme', nextTheme);
+          localStorage.setItem('cpg_theme_os', osTheme);
+          localStorage.removeItem('cpg-theme');
+        } catch (e) { /* 무시 */ }
+      };
+
+      const resolveStandaloneTheme = (isOsEvent) => {
+        const osTheme = colorMq && colorMq.matches ? 'dark' : 'light';
+        if (isOsEvent) return { next: osTheme, osTheme };
+        try {
+          const savedOs = localStorage.getItem('cpg_theme_os');
+          const savedTheme = localStorage.getItem('cpg_theme');
+          const next =
+            (savedTheme === 'dark' || savedTheme === 'light') && savedOs === osTheme
+              ? savedTheme
+              : osTheme;
+          return { next, osTheme };
+        } catch (e) {
+          return { next: osTheme, osTheme };
+        }
+      };
+
+      if (colorMq) {
+        const onMqChange = () => {
+          const { next, osTheme } = resolveStandaloneTheme(true);
+          writeStandaloneTheme(next, osTheme);
+        };
+        if (colorMq.addEventListener) {
+          colorMq.addEventListener('change', onMqChange);
+        } else if (colorMq.addListener) {
+          colorMq.addListener(onMqChange);
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          const { next, osTheme } = resolveStandaloneTheme(false);
+          writeStandaloneTheme(next, osTheme);
+        }
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'cpg_theme' || e.key === 'cpg_theme_os') {
+          const { next } = resolveStandaloneTheme(false);
+          document.documentElement.dataset.theme = next;
+        }
+      });
+    } {
         return;
       }
       if (e.data && e.data.type === 'cpg:theme') {
