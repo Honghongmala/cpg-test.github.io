@@ -2208,8 +2208,15 @@
       if (
         e.origin !== window.location.origin &&
         !(window.location.protocol === 'file:' && e.origin === 'null')
-      )
-// 단독 새 탭 실행 시 실시간 OS 변경(예약 포함), 탭 복귀, 타 탭 변경 동기화
+      ) {
+        return;
+      }
+      if (e.data && e.data.type === 'cpg:theme') {
+        document.documentElement.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
+      }
+    });
+
+    // 단독 새 탭 실행 시 실시간 OS 변경(예약 포함), 탭 복귀, 타 탭 변경 동기화
     if (window.parent === window) {
       const colorMq = window.matchMedia
         ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -2259,19 +2266,20 @@
         }
       });
 
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+          const { next, osTheme } = resolveStandaloneTheme(false);
+          writeStandaloneTheme(next, osTheme);
+        }
+      });
+
       window.addEventListener('storage', (e) => {
-        if (e.key === 'cpg_theme' || e.key === 'cpg_theme_os') {
+        if (e.key === 'cpg_theme' || e.key === 'cpg_theme_os' || e.key === null) {
           const { next } = resolveStandaloneTheme(false);
           document.documentElement.dataset.theme = next;
         }
       });
-    } {
-        return;
-      }
-      if (e.data && e.data.type === 'cpg:theme') {
-        document.documentElement.dataset.theme = e.data.theme === 'dark' ? 'dark' : 'light';
-      }
-    });
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       const wsEl = document.querySelector('.workspace');
