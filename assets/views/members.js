@@ -3,9 +3,9 @@ import { t, pickLocalized, pickLocalizedArray } from "../i18n.js";
 import { el, createArticleRow, createEmptyBox } from "../components.js";
 
 /**
- * @param {any} member
- * @param {"ko" | "en"} lang
- * @param {any[]} posts
+- @param {any} member
+- @param {"ko" | "en"} lang
+- @param {any[]} posts
  */
 function buildMemberCard(member, lang, posts) {
   const count = posts.filter((p) => Array.isArray(p.authorIds) && p.authorIds.includes(member.id)).length;
@@ -37,9 +37,28 @@ function buildMemberCard(member, lang, posts) {
 }
 
 /**
- * 멤버 목록 렌더링 (개인 3열 그리드 + cpg-studio 단체 발행 주체 존재 시 하단 표시)
- * @param {any} ctx
- * @returns {DocumentFragment}
+- 상세 프로필 CV 섹션 공통 래퍼
+- @param {string} headingId
+- @param {string} eyebrow
+- @param {string} title
+- @param {HTMLElement[]} rows
+ */
+function buildCvSection(headingId, eyebrow, title, rows) {
+  return el("section", { className: "member-cv-section", "aria-labelledby": headingId }, [
+    el("div", { className: "section-head" }, [
+      el("div", {}, [
+        el("div", { className: "eyebrow", text: eyebrow }),
+        el("h2", { id: headingId, text: title }),
+      ]),
+    ]),
+    el("div", { className: "cv-list" }, rows),
+  ]);
+}
+
+/**
+- 멤버 목록 렌더링 (개인 3열 그리드 + cpg-studio 단체 발행 주체 존재 시 하단 표시)
+- @param {any} ctx
+- @returns {DocumentFragment}
  */
 export function renderMembersView({ lang, members, posts }) {
   const frag = document.createDocumentFragment();
@@ -89,10 +108,10 @@ export function renderMembersView({ lang, members, posts }) {
 }
 
 /**
- * 멤버 상세 프로필 및 기고글 내역 (#/members/:id)
- * @param {any} ctx
- * @param {string} memberId
- * @returns {DocumentFragment}
+- 멤버 상세 프로필, 약력 및 기고글 내역 (#/members/:id)
+- @param {any} ctx
+- @param {string} memberId
+- @returns {DocumentFragment}
  */
 export function renderMemberDetailView({ lang, memberMap, categoryMap, posts }, memberId) {
   const frag = document.createDocumentFragment();
@@ -120,6 +139,98 @@ export function renderMemberDetailView({ lang, memberMap, categoryMap, posts }, 
       : `${authoredPosts.length} Authored ${authoredPosts.length === 1 ? "Article" : "Articles"}`;
   const tags = pickLocalizedArray(member, "interests", lang);
 
+  // 외부 프로필 링크 (안전한 http/https/mailto만 렌더링)
+  const links = Array.isArray(member.links)
+    ? member.links.filter(
+        (/** @type {any} */ item) =>
+          item &&
+          typeof item.url === "string" &&
+          /^(https?:\/\/|mailto:)/i.test(item.url) &&
+          typeof item.label === "string" &&
+          item.label.length > 0
+      )
+    : [];
+
+  // 상세 약력 섹션 (소속·연구실 / 학력 / 수상 내역)
+  /** @type {HTMLElement[]} */
+  const cvSections = [];
+
+  const affiliations = Array.isArray(member.affiliations) ? member.affiliations : [];
+  if (affiliations.length > 0) {
+    const rows = affiliations.map((/** @type {any} */ item) => {
+      const periodText = pickLocalized(item, "period", lang);
+      const orgText = pickLocalized(item, "org", lang);
+      const positionText = pickLocalized(item, "position", lang);
+      return el("div", { className: "cv-row" }, [
+        el("div", { className: "cv-period", text: periodText }),
+        el("div", { className: "cv-main" }, [
+          el("div", { className: "cv-title-line" }, [
+            el("span", { className: "cv-title", text: orgText || positionText }),
+            item.current
+              ? el("span", { className: "cv-badge", text: lang === "ko" ? "현재" : "Current" })
+              : null,
+          ]),
+          orgText && positionText ? el("div", { className: "cv-sub", text: positionText }) : null,
+        ]),
+      ]);
+    });
+    cvSections.push(
+      buildCvSection(
+        "cv-affiliations-heading",
+        "Affiliations & Labs",
+        lang === "ko" ? "소속 및 연구실" : "Affiliations & Labs",
+        rows
+      )
+    );
+  }
+
+  const education = Array.isArray(member.education) ? member.education : [];
+  if (education.length > 0) {
+    const rows = education.map((/** @type {any} */ item) => {
+      const periodText = pickLocalized(item, "period", lang);
+      const instText = pickLocalized(item, "institution", lang);
+      const progText = pickLocalized(item, "program", lang);
+      return el("div", { className: "cv-row" }, [
+        el("div", { className: "cv-period", text: periodText }),
+        el("div", { className: "cv-main" }, [
+          el("div", { className: "cv-title-line" }, [
+            el("span", { className: "cv-title", text: instText || progText }),
+          ]),
+          instText && progText ? el("div", { className: "cv-sub", text: progText }) : null,
+        ]),
+      ]);
+    });
+    cvSections.push(
+      buildCvSection("cv-education-heading", "Education", lang === "ko" ? "학력" : "Education", rows)
+    );
+  }
+
+  const awards = Array.isArray(member.awards) ? member.awards : [];
+  if (awards.length > 0) {
+    const rows = awards.map((/** @type {any} */ item) => {
+      const dateText = typeof item.date === "string" ? item.date : "";
+      const titleText = pickLocalized(item, "title", lang);
+      const issuerText = pickLocalized(item, "issuer", lang);
+      return el("div", { className: "cv-row" }, [
+        el("div", { className: "cv-period", text: dateText }),
+        el("div", { className: "cv-main" }, [
+          el("div", { className: "cv-title-line" }, [
+            el("span", { className: "cv-title", text: titleText }),
+          ]),
+          issuerText ? el("div", { className: "cv-sub", text: issuerText }) : null,
+        ]),
+      ]);
+    });
+    cvSections.push(
+      buildCvSection(
+        "cv-awards-heading",
+        "Honors & Awards",
+        lang === "ko" ? "수상 내역" : "Honors & Awards",
+        rows
+      )
+    );
+  }
+
   frag.appendChild(
     el("main", { className: "wrap" }, [
       el("a", { className: "back-btn", href: "#/members", text: t(lang, "members.backList") }),
@@ -139,8 +250,24 @@ export function renderMemberDetailView({ lang, memberMap, categoryMap, posts }, 
             el("span", { text: countText }),
             member.email ? el("span", { text: `· ${member.email}` }) : null,
           ]),
+          links.length > 0
+            ? el(
+                "div",
+                { className: "member-profile-links" },
+                links.map((/** @type {any} */ link) => {
+                  const isExternal = /^https?:\/\//i.test(link.url);
+                  return el("a", {
+                    className: "member-ext-link",
+                    href: link.url,
+                    ...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+                    text: isExternal ? `${link.label} ↗` : link.label,
+                  });
+                })
+              )
+            : null,
         ]),
       ]),
+      ...(cvSections.length > 0 ? [el("div", { className: "member-cv-wrap" }, cvSections)] : []),
       el("section", { "aria-labelledby": "authored-heading" }, [
         el("div", { className: "section-head" }, [
           el("div", {}, [
