@@ -54,7 +54,14 @@
     })();
   </script>
 
-  <!-- 2. 웹폰트 (Pretendard + Inter + JetBrains Mono + Noto Sans KR) -->
+  <!-- 2. 첫 화면 배너 이미지 & 핵심 ES 모듈 사전 로드 (콜드 로드 지연·움직임 완화) -->
+  <link rel="preload" as="image" href="./assets/hero/hero-1.png" fetchpriority="high" />
+  <link rel="modulepreload" href="./assets/i18n.js" />
+  <link rel="modulepreload" href="./assets/components.js" />
+  <link rel="modulepreload" href="./assets/data.js" />
+  <link rel="modulepreload" href="./assets/views/home.js" />
+
+  <!-- 3. 웹폰트 (Pretendard + Inter + JetBrains Mono — 중복 Noto Sans KR 제거 및 optional 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -64,20 +71,20 @@
   />
   <link
     rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=optional"
   />
 
-  <!-- 3. KaTeX v0.16.11 고정 버전 스타일시트 -->
+  <!-- 4. KaTeX v0.16.11 고정 버전 스타일시트 -->
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
     crossorigin="anonymous"
   />
 
-  <!-- 4. CPG 디자인 시스템 스타일시트 -->
-  <link rel="stylesheet" href="./assets/style.css?v=20261224-3" />
+  <!-- 5. CPG 디자인 시스템 스타일시트 -->
+  <link rel="stylesheet" href="./assets/style.css?v=20261224-4" />
 
-  <!-- 5. 외부 렌더링 의존성 고정 버전 (defer 순서 보장) -->
+  <!-- 6. 외부 렌더링 의존성 고정 버전 (defer 순서 보장) -->
   <script
     defer
     src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
@@ -94,13 +101,18 @@
     crossorigin="anonymous"
   ></script>
 
-  <!-- 6. 애플리케이션 진입점 (ES Module) -->
-  <script type="module" src="./assets/app.js?v=20261224-3"></script>
+  <!-- 7. 애플리케이션 진입점 (ES Module) -->
+  <script type="module" src="./assets/app.js?v=20261224-4"></script>
 
   <style>
-    /* 1. 세로 스크롤바 공간을 항상 예약 → 헤더·본문 좌우 흔들림(CLS) 차단 */
+    /* 1. 세로 스크롤바 공간 통일 예약 + 초기 테마 배경색 즉시 적용 (CLS/흰 화면 깜빡임 차단) */
     html {
+      overflow-y: scroll;
       scrollbar-gutter: stable;
+      background: #f7f8fa;
+    }
+    html[data-theme="dark"] {
+      background: #0d1421;
     }
 
     /* 2. 데이터 로드 전 #app 높이 강제 확보 (공백에 깨지는 :empty 대신 속성 사용) */
@@ -108,17 +120,34 @@
       min-height: 100vh;
     }
 
-    /* 3. 짧은 페이지에서도 푸터를 화면 하단에 고정 */
+    /* 3. 짧은 페이지에서도 푸터를 화면 하단에 고정 + 초기 색 즉시 고정 */
     body {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      margin: 0;
+      background: #f7f8fa;
+      color: #172033;
+    }
+    html[data-theme="dark"] body {
+      background: #0d1421;
+      color: #edf2fa;
     }
     #app {
       flex: 1 0 auto;
     }
 
-    /* 4. 영문 모드 초기 한글 헤더·푸터 노출 방지 */
+    /* 4. 콜드 로드 첫 프레임 중 테마 페이드·스위치 노브 슬라이드 방지 (rAF 이후 자동 해제) */
+    html:not([data-ui-ready="1"]) body,
+    html:not([data-ui-ready="1"]) .topbar,
+    html:not([data-ui-ready="1"]) .hero,
+    html:not([data-ui-ready="1"]) #themeBtn.theme-switch,
+    html:not([data-ui-ready="1"]) .theme-switch-knob,
+    html:not([data-ui-ready="1"]) .theme-switch-knob .theme-icon {
+      transition: none !important;
+    }
+
+    /* 5. 영문 모드 초기 한글 헤더·푸터 노출 방지 */
     html[data-lang="en"]:not([data-i18n-ready="1"]) header,
     html[data-lang="en"]:not([data-i18n-ready="1"]) footer {
       visibility: hidden;
