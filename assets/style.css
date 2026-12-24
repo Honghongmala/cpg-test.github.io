@@ -1774,3 +1774,111 @@ footer {
     max-width: 100%;
   }
 }
+/* ============================================================================
+   멤버 상세 프로필 약력 (소속·연구실 / 학력 / 수상 내역 / 외부 링크)
+   ============================================================================ */
+.member-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.member-ext-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 4px 11px;
+  border-radius: 999px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.member-ext-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.member-cv-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
+  margin-bottom: 48px;
+}
+
+.member-cv-section .section-head {
+  margin-bottom: 4px;
+}
+
+.cv-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-row {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+}
+
+.cv-list .cv-row:last-child {
+  border-bottom: 0;
+}
+
+.cv-period {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+.cv-main {
+  min-width: 0;
+}
+
+.cv-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cv-title {
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.cv-badge {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 999px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.cv-sub {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin-top: 3px;
+}
+
+@media (max-width: 640px) {
+  .cv-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 14px 0;
+  }
+  .cv-period:empty {
+    display: none;
+  }
+}
