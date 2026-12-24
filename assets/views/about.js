@@ -41,7 +41,7 @@ export function renderAboutView({ lang }) {
           el("a", { className: "text-link", href: "#/playground", text: t(lang, "about.linkPlayground") }),
         ]),
       ]),
-      el("section", { style: "margin-top: 56px;", "aria-labelledby": "about-contact-heading" }, [
+      el("section", { id: "contactSection", style: "margin-top: 56px;", "aria-labelledby": "about-contact-heading" }, [
         el("div", { className: "section-head" }, [
           el("div", {}, [
             el("div", { className: "eyebrow", text: "Contact" }),
