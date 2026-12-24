@@ -3,7 +3,7 @@ import { t, pickLocalized } from "../i18n.js";
 import { el, createAuthorLinks, getPostBadge, createEmptyBox } from "../components.js";
 
 /**
- * 홈 화면 렌더링 (기존 Hero + 단일 최신 글 + 5개 분야 디렉터리)
+ * 홈 화면 렌더링 (Hero + 최근 발행글 + 4개 관심 분야 디렉터리)
  * @param {any} ctx
  * @returns {DocumentFragment}
  */
@@ -40,15 +40,19 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
       latest.image.length > 0 &&
       /^(https?:|\/|\.\/|media\/)/i.test(latest.image);
 
-    const visual = el("div", {
-      className: hasSafeImage ? "feature-visual has-image" : "feature-visual",
-      "aria-hidden": "true",
-    }, [
-      el("span", {
-        className: "visual-caption",
-        text: `CPG / ${String(latest.categoryId || "").toUpperCase()}`,
-      }),
-    ]);
+    const visual = el(
+      "div",
+      {
+        className: hasSafeImage ? "feature-visual has-image" : "feature-visual",
+        "aria-hidden": "true",
+      },
+      [
+        el("span", {
+          className: "visual-caption",
+          text: `CPG / ${String(latest.categoryId || "").toUpperCase()}`,
+        }),
+      ]
+    );
 
     if (hasSafeImage) {
       visual.style.backgroundImage = `url("${latest.image.replace(/"/g, "%22")}")`;
@@ -85,26 +89,20 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
     .slice()
     .sort((a, b) => a.order - b.order);
 
-  const dirItems = visibleCategories.map((cat) => {
-    const href =
-      cat.id === "technology"
-        ? "#/journal"
-        : cat.id === "baseball"
-        ? "#/baseball"
-        : `#/fields?field=${encodeURIComponent(cat.id)}`;
-    return el("a", { className: "dir-item", href }, [
+  const dirItems = visibleCategories.map((cat) =>
+    el("a", { className: "dir-item", href: `#/fields?field=${encodeURIComponent(cat.id)}` }, [
       el("div", { className: "dir-num", text: cat.num }),
       el("h4", { text: pickLocalized(cat, "name", lang) }),
       el("p", { text: pickLocalized(cat, "description", lang) }),
-    ]);
-  });
+    ])
+  );
 
   frag.appendChild(
     el("main", { className: "wrap" }, [
       el("section", { "aria-labelledby": "featured-heading" }, [
         el("div", { className: "section-head" }, [
           el("div", {}, [
-            el("div", { className: "eyebrow", text: "Featured Latest Publication" }),
+            el("div", { className: "eyebrow", text: "Recent Publication" }),
             el("h2", { id: "featured-heading", text: t(lang, "home.featuredTitle") }),
           ]),
           el("span", { className: "section-note", text: t(lang, "home.featuredNote") }),
