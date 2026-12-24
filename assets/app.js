@@ -1,9 +1,9 @@
 // @ts-check
 /**
- * 중부경(CPG) 공개 사이트 SPA 컨트롤러
- * - 기존 해시 라우팅(#/) 유지 + 초기 진입 시 ?page/?post/?category/?author/?lang 호환
- * - 같은 탭 F5 시 직전 JSON 캐시(sessionStorage)로 즉시 렌더, 백그라운드 변경분만 재렌더
- * - 캐시가 없는 첫 진입은 ./data/*.json 완료 후 #app 1회 렌더 (실패·2초 타임아웃 시 DEFAULT_* 폴백)
+- 중부경(CPG) 공개 사이트 SPA 컨트롤러
+- - 기존 해시 라우팅(#/) 유지 + 초기 진입 시 ?page/?post/?category/?author/?lang 호환
+- - 같은 탭 F5 시 직전 JSON 캐시(sessionStorage)로 즉시 렌더, 백그라운드 변경분만 재렌더
+- - 캐시가 없는 첫 진입은 ./data/*.json 완료 후 #app 1회 렌더 (실패·2초 타임아웃 시 DEFAULT_* 폴백)
  */
 
 import { t, pickLocalized } from "./i18n.js";
@@ -83,17 +83,17 @@ const rawArchive = {
 let cachedSig = "";
 
 /**
- * draft가 캐시나 화면에 섞이지 않도록 방어적 published 필터링
- * @param {any[]} rawPosts
- * @returns {any[]}
+- draft가 캐시나 화면에 섞이지 않도록 방어적 published 필터링
+- @param {any[]} rawPosts
+- @returns {any[]}
  */
 function sanitizePosts(rawPosts) {
   return rawPosts.filter((p) => p && (p.status === undefined || p.status === "published"));
 }
 
 /**
- * 같은 탭 내 F5 시 직전 JSON 스냅샷을 즉시 복원 (빈 화면 대기 제거)
- * @returns {boolean}
+- 같은 탭 내 F5 시 직전 JSON 스냅샷을 즉시 복원 (빈 화면 대기 제거)
+- @returns {boolean}
  */
 function hydrateArchiveCache() {
   try {
@@ -137,8 +137,8 @@ let isReady = false;
 let activeCleanup = null;
 
 /**
- * 초기 라우트 결정 (#/ 우선, 비어 있을 경우 org.github.io 쿼리 파라미터 변환)
- * @returns {string}
+- 초기 라우트 결정 (#/ 우선, 비어 있을 경우 org.github.io 쿼리 파라미터 변환)
+- @returns {string}
  */
 function resolveInitialRoute() {
   const fromHash = window.location.hash.replace(/^#/, "");
@@ -165,8 +165,8 @@ function resolveInitialRoute() {
 }
 
 /**
- * 라우트 문자열 파싱
- * @param {string} routeStr
+- 라우트 문자열 파싱
+- @param {string} routeStr
  */
 function parseRoute(routeStr) {
   const raw = (routeStr || "/").replace(/^#/, "") || "/";
@@ -177,10 +177,10 @@ function parseRoute(routeStr) {
 }
 
 /**
- * 현재 라우트에 대응하는 상단 네비게이션 ID 계산
- * @param {string} routeStr
- * @param {boolean} useStorePosts
- * @returns {string}
+- 현재 라우트에 대응하는 상단 네비게이션 ID 계산
+- @param {string} routeStr
+- @param {boolean} useStorePosts
+- @returns {string}
  */
 function resolveActiveNav(routeStr, useStorePosts) {
   const { path } = parseRoute(routeStr);
@@ -198,7 +198,7 @@ function resolveActiveNav(routeStr, useStorePosts) {
     const slug = decodeURIComponent(path.replace("/posts/", "").replace(/\/$/, ""));
     const post = store.posts.find((p) => p.slug === slug || p.id === slug);
     if (!post) return "publications";
-    if (post.postType === "journal") return "journal";
+    if (post.postType === "journal" || Boolean(post.journalType)) return "journal";
     if (post.postType === "project") return "projects";
     if (post.postType === "baseball" || post.categoryId === "baseball") return "baseball";
     return "publications";
@@ -218,7 +218,17 @@ function closeDrawers() {
 }
 
 /**
- * @param {string} targetHref
+ * 연락처 섹션으로 스크롤 (#/contact 진입 시)
+ * @param {ScrollBehavior} [behavior="smooth"]
+ */
+function scrollToContactSection(behavior = "smooth") {
+  window.requestAnimationFrame(() => {
+    document.getElementById("contactSection")?.scrollIntoView({ behavior, block: "start" });
+  });
+}
+
+/**
+- @param {string} targetHref
  */
 function navigateTo(targetHref) {
   const normalized = targetHref.replace(/^#/, "") || "/";
@@ -231,16 +241,20 @@ function navigateTo(targetHref) {
     // ignore
   }
   closeDrawers();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const targetPath = parseRoute(normalized).path;
+  if (targetPath !== "/contact") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   if (isReady) {
     renderApp();
+    if (targetPath === "/contact") scrollToContactSection("smooth");
   } else {
     renderNavigation(resolveActiveNav(currentRoute, false));
   }
 }
 
 /**
- * @param {string} activeId
+- @param {string} activeId
  */
 function renderNavigation(activeId) {
   const desktopNav = document.getElementById("desktopNav");
@@ -269,15 +283,15 @@ const colorMq =
     : null;
 
 /**
- * @param {string | null | undefined} value
- * @returns {value is "dark" | "light"}
+- @param {string | null | undefined} value
+- @returns {value is "dark" | "light"}
  */
 function isThemeValue(value) {
   return value === "dark" || value === "light";
 }
 
 /**
- * @returns {"dark" | "light"}
+- @returns {"dark" | "light"}
  */
 function getOsTheme() {
   return colorMq && colorMq.matches ? "dark" : "light";
@@ -306,9 +320,9 @@ function syncThemeButton() {
 }
 
 /**
- * @param {"dark" | "light"} nextTheme
- * @param {"dark" | "light"} osTheme
- * @param {boolean} [shouldPersist=true]
+- @param {"dark" | "light"} nextTheme
+- @param {"dark" | "light"} osTheme
+- @param {boolean} [shouldPersist=true]
  */
 function applyTheme(nextTheme, osTheme, shouldPersist = true) {
   lastOsTheme = osTheme;
@@ -325,9 +339,9 @@ function applyTheme(nextTheme, osTheme, shouldPersist = true) {
 }
 
 /**
- * 마지막 변경 우선(Last-Write-Wins) 기준 테마 계산
- * @param {boolean} isOsEvent OS prefers-color-scheme change 이벤트 여부
- * @returns {{ next: "dark" | "light", osTheme: "dark" | "light", shouldPersist: boolean }}
+- 마지막 변경 우선(Last-Write-Wins) 기준 테마 계산
+- @param {boolean} isOsEvent OS prefers-color-scheme change 이벤트 여부
+- @returns {{ next: "dark" | "light", osTheme: "dark" | "light", shouldPersist: boolean }}
  */
 function resolveSyncedTheme(isOsEvent) {
   const osTheme = getOsTheme();
@@ -352,6 +366,7 @@ function resolveSyncedTheme(isOsEvent) {
 
 function updateStaticUI() {
   const brandName = document.getElementById("brandNameText");
+  const searchBtn = document.getElementById("searchBtn");
   const langBtn = document.getElementById("langBtn");
   const skipLink = document.getElementById("skipLink");
   const searchLabel = document.getElementById("searchLabel");
@@ -364,7 +379,15 @@ function updateStaticUI() {
   const footerContact = document.getElementById("footerContactLink");
 
   if (brandName) brandName.textContent = t(currentLang, "brand.name");
-  if (langBtn) langBtn.textContent = currentLang === "ko" ? "EN" : "KO";
+  if (searchBtn) {
+    searchBtn.setAttribute("aria-label", t(currentLang, "search.btnLabel"));
+    searchBtn.setAttribute("title", t(currentLang, "search.btnTitle"));
+  }
+  if (langBtn) {
+    langBtn.textContent = currentLang === "ko" ? "EN" : "KO";
+    langBtn.setAttribute("aria-label", t(currentLang, "lang.switchLabel"));
+    langBtn.setAttribute("title", t(currentLang, "lang.switchTitle"));
+  }
   if (skipLink) skipLink.textContent = t(currentLang, "skip.link");
   if (searchLabel) searchLabel.textContent = t(currentLang, "search.label");
   if (searchInput) searchInput.placeholder = t(currentLang, "search.placeholder");
@@ -461,7 +484,7 @@ function renderApp() {
     const post = store.posts.find((p) => p.slug === slug || p.id === slug);
     activeNav = !post
       ? "publications"
-      : post.postType === "journal"
+      : post.postType === "journal" || Boolean(post.journalType)
       ? "journal"
       : post.postType === "project"
       ? "projects"
@@ -490,8 +513,8 @@ function renderApp() {
 }
 
 /**
- * 실시간 상단 통합 검색 실행 (게시글 한·영/참고문헌 + 놀이터)
- * @param {string} rawQuery
+- 실시간 상단 통합 검색 실행 (게시글 한·영/참고문헌 + 놀이터)
+- @param {string} rawQuery
  */
 function renderSearchResults(rawQuery) {
   const resultsEl = document.getElementById("searchResults");
@@ -613,10 +636,10 @@ function renderSearchResults(rawQuery) {
 }
 
 /**
- * 개별 JSON fetch 안전 래퍼 (한 파일의 실패·파싱 오류가 다른 파일에 번지지 않도록 격리)
- * @param {string} url
- * @param {AbortSignal | undefined} signal
- * @returns {Promise<{ ok: boolean, data: any }>}
+- 개별 JSON fetch 안전 래퍼 (한 파일의 실패·파싱 오류가 다른 파일에 번지지 않도록 격리)
+- @param {string} url
+- @param {AbortSignal | undefined} signal
+- @returns {Promise<{ ok: boolean, data: any }>}
  */
 async function fetchJsonSafe(url, signal) {
   try {
@@ -630,8 +653,8 @@ async function fetchJsonSafe(url, signal) {
 }
 
 /**
- * org.github.io 정적 JSON 데이터 로드 (타임아웃 폴백 + 변경 감지)
- * @returns {Promise<boolean>} 캐시·기존 상태와 실제 데이터가 달라졌는지 여부
+- org.github.io 정적 JSON 데이터 로드 (타임아웃 폴백 + 변경 감지)
+- @returns {Promise<boolean>} 캐시·기존 상태와 실제 데이터가 달라졌는지 여부
  */
 async function loadArchiveData() {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -793,9 +816,13 @@ function bindEvents() {
     if (nextRoute !== currentRoute) {
       currentRoute = nextRoute;
       closeDrawers();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const nextPath = parseRoute(nextRoute).path;
+      if (nextPath !== "/contact") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
       if (isReady) {
         renderApp();
+        if (nextPath === "/contact") scrollToContactSection("smooth");
       } else {
         renderNavigation(resolveActiveNav(currentRoute, false));
       }
@@ -822,18 +849,28 @@ bindEvents();
 if (hasCache) {
   isReady = true;
   renderApp();
+  if (parseRoute(currentRoute).path === "/contact") {
+    scrollToContactSection("auto");
+  }
 }
 
 loadArchiveData()
   .then((didChange) => {
     if (!isReady || didChange) {
+      const wasReady = isReady;
       isReady = true;
       renderApp();
+      if (!wasReady && parseRoute(currentRoute).path === "/contact") {
+        scrollToContactSection("auto");
+      }
     }
   })
   .catch(() => {
     if (!isReady) {
       isReady = true;
       renderApp();
+      if (parseRoute(currentRoute).path === "/contact") {
+        scrollToContactSection("auto");
+      }
     }
   });
