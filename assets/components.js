@@ -111,12 +111,37 @@ export async function copyTextToClipboard(text) {
  * @param {"ko" | "en"} lang
  */
 export function formatProgressStatus(progressStatus, lang) {
+  if (!progressStatus || progressStatus === "archived") return "";
   const key = /** @type {any} */ (`progress.${progressStatus}`);
   return t(lang, key);
 }
 
 /**
- * 게시글 배지 문자열 계산 (기존 journalType / subtopic 우선, 없으면 카테고리명)
+ * 기술 저널 세부 유형 라벨 반환
+ * @param {string} journalType
+ * @param {"ko" | "en"} lang
+ */
+export function formatJournalType(journalType, lang) {
+  if (!journalType) return "";
+  const key = /** @type {any} */ (`journal.type.${journalType}`);
+  const translated = t(lang, key);
+  return translated === key ? journalType : translated;
+}
+
+/**
+ * 프로젝트 상태 라벨 반환
+ * @param {string} status
+ * @param {"ko" | "en"} lang
+ */
+export function formatProjectStatus(status, lang) {
+  if (!status) return "";
+  const key = /** @type {any} */ (`projects.status.${status}`);
+  const translated = t(lang, key);
+  return translated === key ? status : translated;
+}
+
+/**
+ * 게시글 배지 문자열 계산 (언어별 자동 번역)
  * @param {any} post
  * @param {Map<string, any>} categoryMap
  * @param {"ko" | "en"} lang
@@ -124,12 +149,28 @@ export function formatProgressStatus(progressStatus, lang) {
  * @returns {string}
  */
 export function getPostBadge(post, categoryMap, lang, upperJournal = false) {
-  if (post.journalType) {
-    return `${upperJournal ? "TECHNOLOGY JOURNAL" : "Technology Journal"} · ${post.journalType}`;
+  if (post.postType === "journal" || post.journalType) {
+    const prefix =
+      lang === "ko"
+        ? "기술 저널"
+        : upperJournal
+        ? "TECHNOLOGY JOURNAL"
+        : "Technology Journal";
+    return post.journalType ? `${prefix} · ${formatJournalType(post.journalType, lang)}` : prefix;
   }
-  if (post.subtopic) return String(post.subtopic);
+  if (post.postType === "project") {
+    const prefix = lang === "ko" ? "프로젝트" : "Project";
+    return post.projectStatus
+      ? `${prefix} · ${formatProjectStatus(post.projectStatus, lang)}`
+      : prefix;
+  }
+  if (post.postType === "baseball") {
+    return lang === "ko" ? "야구" : "Baseball";
+  }
   const cat = categoryMap.get(post.categoryId);
-  return cat ? pickLocalized(cat, "name", lang) : String(post.categoryId || "");
+  if (cat) return pickLocalized(cat, "name", lang);
+  if (post.subtopic) return String(post.subtopic);
+  return String(post.categoryId || "");
 }
 
 /**
