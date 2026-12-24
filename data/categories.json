@@ -1,47 +1,38 @@
 [
   {
-    "id": "math",
-    "nameKo": "수학",
-    "nameEn": "Mathematics",
-    "descriptionKo": "대수, 해석, 기하 및 수리적 증명과 구조 탐구",
-    "descriptionEn": "Algebra, analysis, geometry, and rigorous mathematical proofs",
+    "id": "natural-science",
+    "nameKo": "자연과학",
+    "nameEn": "Natural Science",
+    "descriptionKo": "수학, 물리학 등 자연 법칙과 수리적 구조 탐구",
+    "descriptionEn": "Mathematics, physics, and the laws of nature",
     "order": 1,
     "visible": true
   },
   {
-    "id": "physics",
-    "nameKo": "물리·과학",
-    "nameEn": "Physics & Science",
-    "descriptionKo": "역학, 전자기, 자연 현상의 모델링과 실험적 분석",
-    "descriptionEn": "Mechanics, electromagnetism, modeling, and natural sciences",
+    "id": "social-science",
+    "nameKo": "사회과학",
+    "nameEn": "Social Science",
+    "descriptionKo": "정치, 행정, 정책, 경제 및 사회 제도 분석",
+    "descriptionEn": "Politics, public policy, administration, and social systems",
     "order": 2,
     "visible": true
   },
   {
-    "id": "tech",
-    "nameKo": "기술·전자",
-    "nameEn": "Tech & Electronics",
-    "descriptionKo": "회로, 소프트웨어, 컴퓨팅 아키텍처와 공학 구현",
-    "descriptionEn": "Circuits, software, computing architecture, and engineering",
+    "id": "tech-science",
+    "nameKo": "기술과학",
+    "nameEn": "Applied Tech & Science",
+    "descriptionKo": "공학, 전자, 반도체, 컴퓨팅과 첨단 기술 원리",
+    "descriptionEn": "Engineering, electronics, semiconductors, and computing",
     "order": 3,
     "visible": true
   },
   {
-    "id": "baseball",
-    "nameKo": "야구",
-    "nameEn": "Baseball",
-    "descriptionKo": "세이버메트릭스, 경기 전략, 데이터 기반 야구 분석",
-    "descriptionEn": "Sabermetrics, game strategy, and data-driven baseball analysis",
+    "id": "stories",
+    "nameKo": "이야기",
+    "nameEn": "Stories",
+    "descriptionKo": "에세이, 서평, 일상의 관찰과 자유로운 기록",
+    "descriptionEn": "Essays, book reviews, and everyday reflections",
     "order": 4,
-    "visible": true
-  },
-  {
-    "id": "essay",
-    "nameKo": "글과 생각",
-    "nameEn": "Essays & Thoughts",
-    "descriptionKo": "서평, 비평적 에세이, 인문·사회적 사유의 기록",
-    "descriptionEn": "Book reviews, critical essays, and reflective writings",
-    "order": 5,
     "visible": true
   }
 ]
