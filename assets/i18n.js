@@ -14,8 +14,8 @@ const DICT = Object.freeze({
     "search.empty": "일치하는 검색 결과가 없습니다.",
     "search.btnLabel": "검색",
     "search.btnTitle": "검색 (Ctrl+K)",
-    "lang.switchLabel": "영어로 전환",
-    "lang.switchTitle": "영어로 전환",
+    "lang.switchLabel": "Switch to English",
+    "lang.switchTitle": "Switch to English",
     "footer.members": "멤버",
     "footer.playground": "놀이터",
     "footer.archive": "아카이브",
@@ -114,7 +114,7 @@ const DICT = Object.freeze({
     "article.backList": "← 아카이브 목록으로",
     "article.bylineLink": "작성자 프로필 및 기고 목록 ↗",
     "article.untranslated":
-      "이 원고는 아직 영문본이 작성되지 않아 한국어 원문으로 표시됩니다.",
+      "As an English version of this manuscript has not yet been prepared, it is presented here in the original Korean.",
     "article.renderError":
       "본문 렌더러(marked, DOMPurify, katex)를 불러오지 못했습니다. index.html의 스크립트 로드를 확인해 주세요.",
 
@@ -130,8 +130,8 @@ const DICT = Object.freeze({
     "search.empty": "No matching results found.",
     "search.btnLabel": "Search",
     "search.btnTitle": "Search (Ctrl+K)",
-    "lang.switchLabel": "Switch to Korean",
-    "lang.switchTitle": "Switch to Korean",
+    "lang.switchLabel": "한국어로 전환",
+    "lang.switchTitle": "한국어로 전환",
     "footer.members": "Members",
     "footer.playground": "Playground",
     "footer.archive": "Archive",
