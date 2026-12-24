@@ -513,23 +513,23 @@ main {
 }
 .text-link:hover { text-decoration: underline; }
 
-/* 5-Field Homepage Directory */
+/* 4-Field Homepage Directory */
 .home-directory { margin-top: 64px; }
 
 .dir-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 
 .dir-item {
-  padding: 22px 16px 22px 0;
+  padding: 22px 20px;
   border-right: 1px solid var(--line);
-  margin-right: 16px;
   display: block;
 }
-.dir-item:last-child { border-right: 0; margin-right: 0; }
+.dir-item:first-child { padding-left: 0; }
+.dir-item:last-child { border-right: 0; padding-right: 0; }
 .dir-item:hover h4 { color: var(--accent); }
 
 .dir-num {
@@ -1330,12 +1330,14 @@ footer {
 @media (max-width: 960px) {
   .feature { grid-template-columns: 1fr; }
   .members-grid { grid-template-columns: 1fr; }
-  .dir-grid { grid-template-columns: repeat(2, 1fr); }
+  .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dir-item {
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    margin-right: 0;
     padding: 18px 14px 18px 0;
+  }
+  .dir-item:nth-last-child(-n + 2) {
+    border-bottom: 0;
   }
 }
 
@@ -1345,6 +1347,13 @@ footer {
   main { padding: 44px 0 68px; }
   .feature-content { padding: 26px 22px 30px; }
   .dir-grid { grid-template-columns: 1fr; }
+  .dir-item {
+    border-bottom: 1px solid var(--line);
+    padding: 18px 0;
+  }
+  .dir-item:last-child {
+    border-bottom: 0;
+  }
   .article-row {
     grid-template-columns: 1fr;
     gap: 6px;
