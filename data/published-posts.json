@@ -1,5 +1,31 @@
 [
   {
+    "id": "2026-12-25-001-z53a6a",
+    "status": "published",
+    "progressStatus": "done",
+    "postType": "general",
+    "journalType": null,
+    "projectStatus": null,
+    "featured": true,
+    "date": "2026-12-25",
+    "categoryId": "stories",
+    "authorIds": [
+      "member-hyk"
+    ],
+    "tags": [],
+    "titleKo": "안녕하세요. 하윤기입니다.",
+    "titleEn": "I am Ha Yungi. Nice to meet you.",
+    "summaryKo": "반갑습니다.",
+    "summaryEn": "Hello.",
+    "bodyMdKo": "기나긴 한 해를 보내자니 마음이 참 무겁습니다. 그간 많은 일들이 있어서 이렇게 1년이 빠르게 지나 간 것이 아닐까요. 항상 응원해주시고 격려해주셔서 고맙습니다. 가정에 행복이 가득한 성탄절을 보내면서 올 한 해를 무사히 건너가 새로운 해에 더 멋진 사람으로 거듭나시길 바랍니다.\n\n추운 날씨에 건강에 유념하십시오.\n\n고맙습니다.\n\n![경상국립대](./media/published/d66d570dfbfd5cb5.webp)",
+    "bodyMdEn": "As this long year draws to a close, I find myself feeling quite reflective. Perhaps the year has flown by so quickly because so much has happened along the way. Thank you for your constant support and encouragement. I hope you have a Christmas filled with happiness, and that you navigate the remainder of this year safely, emerging as an even better person in the year to come.\n\nPlease take good care of your health in this cold weather.\n\nThank you.\n![경상국립대](./media/published/d66d570dfbfd5cb5.webp)",
+    "bodyUpdatedAtKo": "2026-12-24T16:22:14.620Z",
+    "bodyUpdatedAtEn": "2026-12-24T16:22:14.620Z",
+    "references": [],
+    "bodyPlainKo": "기나긴 한 해를 보내자니 마음이 참 무겁습니다. 그간 많은 일들이 있어서 이렇게 1년이 빠르게 지나 간 것이 아닐까요. 항상 응원해주시고 격려해주셔서 고맙습니다. 가정에 행복이 가득한 성탄절을 보내면서 올 한 해를 무사히 건너가 새로운 해에 더 멋진 사람으로 거듭나시길 바랍니다. 추운 날씨에 건강에 유념하십시오. 고맙습니다. 경상국립대",
+    "bodyPlainEn": "As this long year draws to a close, I find myself feeling quite reflective. Perhaps the year has flown by so quickly because so much has happened along the way. Thank you for your constant support and encouragement. I hope you have a Christmas filled with happiness, and that you navigate the remainder of this year safely, emerging as an even better person in the year to come. Please take good care of your health in this cold weather. Thank you. 경상국립대"
+  },
+  {
     "id": "2026-12-24-001-alwbvt",
     "status": "published",
     "progressStatus": "in_progress",
