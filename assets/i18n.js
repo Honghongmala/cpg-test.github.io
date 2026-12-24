@@ -16,7 +16,7 @@ const DICT = Object.freeze({
     "footer.playground": "놀이터",
     "footer.archive": "아카이브",
     "footer.contact": "연락처",
-    "author.fallback": "편집부",
+    "author.fallback": "중부경",
 
     "home.eyebrow": "CHUNGPUGYEONG (CPG) · Independent Research Collective & Editorial Archive",
     "home.heroTitle1": "세 사람의 시선으로 탐구하고,",
@@ -26,7 +26,7 @@ const DICT = Object.freeze({
     "home.linkMembers": "멤버 프로필 보기 →",
     "home.linkPlayground": "놀이터 바로가기 →",
     "home.linkArchive": "전체 아카이브 보기 →",
-    "home.featuredTitle": "가장 최근의 발행글",
+    "home.featuredTitle": "최근 발행글",
     "home.featuredNote": "새 글이 추가되면 자동으로 업데이트됩니다.",
     "home.readMore": "전문 읽기 ↗",
     "home.empty": "아직 발행된 글이 없습니다.",
@@ -62,10 +62,17 @@ const DICT = Object.freeze({
     "playground.returnList": "놀이터 목록으로 돌아가기 ↗",
     "playground.backList": "← 놀이터 목록으로",
 
-    "fields.title": "다섯 가지 탐구 영역",
+    "fields.title": "네 가지 탐구 영역",
+    "fields.all": "전체",
     "fields.empty": "선택한 분야에 발행된 글이 아직 없습니다.",
 
     "journal.title": "기술 저널리즘 및 심층 분석",
+    "journal.note": "반도체 · 디스플레이 · 모바일 · 컴퓨팅 · AI",
+    "journal.all": "전체 유형",
+    "journal.type.News": "소식",
+    "journal.type.Analysis": "분석",
+    "journal.type.Review": "리뷰",
+    "journal.type.Insight": "인사이트",
     "journal.empty": "해당 유형의 기술 저널 글이 아직 없습니다.",
 
     "publications.title": "발행 아카이브",
@@ -78,6 +85,10 @@ const DICT = Object.freeze({
 
     "projects.title": "프로젝트 및 활동 아카이브",
     "projects.note": "진행 상태별로 분류하여 열람할 수 있습니다.",
+    "projects.all": "전체",
+    "projects.status.Planning": "기획 중",
+    "projects.status.In Progress": "진행 중",
+    "projects.status.Completed": "완료",
     "projects.empty": "해당 상태의 프로젝트가 없습니다.",
 
     "baseball.title": "야구 기록, 규칙 및 데이터 분석",
@@ -105,7 +116,6 @@ const DICT = Object.freeze({
     "progress.planned": "기획",
     "progress.in_progress": "탐구 진행 중",
     "progress.done": "완결",
-    "progress.archived": "보존본",
   },
   en: {
     "brand.name": "ChungPuGyeong",
@@ -117,7 +127,7 @@ const DICT = Object.freeze({
     "footer.playground": "Playground",
     "footer.archive": "Archive",
     "footer.contact": "Contact",
-    "author.fallback": "Editorial Board",
+    "author.fallback": "ChungPuGyeong",
 
     "home.eyebrow": "CHUNGPUGYEONG (CPG) · Independent Research Collective & Editorial Archive",
     "home.heroTitle1": "Exploring across three perspectives,",
@@ -128,7 +138,7 @@ const DICT = Object.freeze({
     "home.linkMembers": "Meet the 3 Members →",
     "home.linkPlayground": "Explore Playground →",
     "home.linkArchive": "Browse all publications →",
-    "home.featuredTitle": "Latest Publication",
+    "home.featuredTitle": "Recent Publication",
     "home.featuredNote": "Automatically updated upon new publication.",
     "home.readMore": "Read full article ↗",
     "home.empty": "No articles published yet.",
@@ -163,10 +173,17 @@ const DICT = Object.freeze({
     "playground.returnList": "Return to Playground ↗",
     "playground.backList": "← Back to Playground",
 
-    "fields.title": "Five Independent Areas",
+    "fields.title": "Four Fields of Interest",
+    "fields.all": "All",
     "fields.empty": "No published articles in this field yet.",
 
     "journal.title": "Technology Journalism & Analysis",
+    "journal.note": "Semiconductors · Displays · Mobile · Computing · AI",
+    "journal.all": "All Types",
+    "journal.type.News": "News",
+    "journal.type.Analysis": "Analysis",
+    "journal.type.Review": "Review",
+    "journal.type.Insight": "Insight",
     "journal.empty": "No journal articles of this type yet.",
 
     "publications.title": "Published Archive",
@@ -179,6 +196,10 @@ const DICT = Object.freeze({
 
     "projects.title": "Projects & Activities",
     "projects.note": "Filter by current project status.",
+    "projects.all": "All",
+    "projects.status.Planning": "Planning",
+    "projects.status.In Progress": "In Progress",
+    "projects.status.Completed": "Completed",
     "projects.empty": "No projects under this status.",
 
     "baseball.title": "Baseball Records, Rules & Analytics",
@@ -206,7 +227,6 @@ const DICT = Object.freeze({
     "progress.planned": "Planned",
     "progress.in_progress": "In Progress",
     "progress.done": "Completed",
-    "progress.archived": "Archived",
   },
 });
 
