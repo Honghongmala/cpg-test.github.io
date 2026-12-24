@@ -19,7 +19,7 @@ import {
   normalizeMember,
   normalizePost,
 } from "./data.js";
-import { renderHomeView } from "./views/home.js";
+import { renderHomeView, mountHomeInteractions } from "./views/home.js";
 import { renderAboutView } from "./views/about.js";
 import { renderMembersView, renderMemberDetailView } from "./views/members.js";
 import {
@@ -404,9 +404,11 @@ function renderApp() {
   let viewFrag;
   /** @type {string | null} */
   let playgroundSlug = null;
+  let isHomeView = false;
 
   if (path === "/" || path === "") {
     activeNav = "home";
+    isHomeView = true;
     viewFrag = renderHomeView(ctx);
   } else if (path === "/about" || path === "/contact") {
     activeNav = "about";
@@ -470,6 +472,7 @@ function renderApp() {
     viewFrag = renderArticleView(ctx, slug);
   } else {
     activeNav = "home";
+    isHomeView = true;
     viewFrag = renderHomeView(ctx);
   }
 
@@ -481,6 +484,8 @@ function renderApp() {
 
   if (playgroundSlug) {
     activeCleanup = mountPlaygroundIframe();
+  } else if (isHomeView) {
+    activeCleanup = mountHomeInteractions();
   }
 }
 
