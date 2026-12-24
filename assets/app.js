@@ -35,7 +35,6 @@ import {
   renderPlaygroundAppView,
   mountPlaygroundIframe,
 } from "./views/playground.js";
-import { renderContactView } from "./views/contact.js";
 
 const STORAGE_KEYS = Object.freeze({
   LANG: "cpg_lang",
@@ -43,7 +42,7 @@ const STORAGE_KEYS = Object.freeze({
   THEME_OS: "cpg_theme_os",
   LEGACY_LANG: "cpg-lang",
   LEGACY_THEME: "cpg-theme",
-  ARCHIVE_CACHE: "cpg_archive_cache_v1",
+  ARCHIVE_CACHE: "cpg_archive_cache_v2",
 });
 
 const DATA_FETCH_TIMEOUT_MS = 2000;
@@ -186,7 +185,7 @@ function parseRoute(routeStr) {
 function resolveActiveNav(routeStr, useStorePosts) {
   const { path } = parseRoute(routeStr);
   if (path === "/" || path === "") return "home";
-  if (path === "/about") return "about";
+  if (path === "/about" || path === "/contact") return "about";
   if (path === "/members" || path.startsWith("/members/")) return "members";
   if (path === "/playground" || path.startsWith("/playground/")) return "playground";
   if (path === "/fields") return "fields";
@@ -194,17 +193,15 @@ function resolveActiveNav(routeStr, useStorePosts) {
   if (path === "/publications") return "publications";
   if (path === "/projects") return "projects";
   if (path === "/baseball") return "baseball";
-  if (path === "/contact") return "contact";
   if (path.startsWith("/posts/")) {
     if (!useStorePosts) return "";
     const slug = decodeURIComponent(path.replace("/posts/", "").replace(/\/$/, ""));
     const post = store.posts.find((p) => p.slug === slug || p.id === slug);
     if (!post) return "publications";
-    return post.categoryId === "technology"
-      ? "journal"
-      : post.categoryId === "baseball"
-      ? "baseball"
-      : "publications";
+    if (post.postType === "journal") return "journal";
+    if (post.postType === "project") return "projects";
+    if (post.postType === "baseball" || post.categoryId === "baseball") return "baseball";
+    return "publications";
   }
   return "home";
 }
@@ -411,7 +408,7 @@ function renderApp() {
   if (path === "/" || path === "") {
     activeNav = "home";
     viewFrag = renderHomeView(ctx);
-  } else if (path === "/about") {
+  } else if (path === "/about" || path === "/contact") {
     activeNav = "about";
     pageTitle = "About — 중부경 (CPG)";
     viewFrag = renderAboutView(ctx);
@@ -457,19 +454,17 @@ function renderApp() {
     activeNav = "baseball";
     pageTitle = "Baseball — 중부경 (CPG)";
     viewFrag = renderBaseballView(ctx);
-  } else if (path === "/contact") {
-    activeNav = "contact";
-    pageTitle = "Contact — 중부경 (CPG)";
-    viewFrag = renderContactView(ctx);
   } else if (path.startsWith("/posts/")) {
     const slug = decodeURIComponent(path.replace("/posts/", "").replace(/\/$/, ""));
     const post = store.posts.find((p) => p.slug === slug || p.id === slug);
-    activeNav = post
-      ? post.categoryId === "technology"
-        ? "journal"
-        : post.categoryId === "baseball"
-        ? "baseball"
-        : "publications"
+    activeNav = !post
+      ? "publications"
+      : post.postType === "journal"
+      ? "journal"
+      : post.postType === "project"
+      ? "projects"
+      : post.postType === "baseball" || post.categoryId === "baseball"
+      ? "baseball"
       : "publications";
     pageTitle = post ? `${pickLocalized(post, "title", currentLang)} — 중부경 (CPG)` : "중부경 (CPG)";
     viewFrag = renderArticleView(ctx, slug);
