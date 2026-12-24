@@ -1882,3 +1882,9 @@ footer {
     display: none;
   }
 }
+.member-affiliation-sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: -10px;
+  margin-bottom: 14px;
+}
