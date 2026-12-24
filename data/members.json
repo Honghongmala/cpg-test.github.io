@@ -7,7 +7,7 @@
     "nameKo": "하윤기",
     "nameEn": "Yunki Ha",
     "affiliationKo": "경상국립대학교 수학물리학부",
-    "affiliationEn": "School of Mathematics and Physics, Gyeongsang National University",
+    "affiliationEn": "Dept. of Mathematics & Physics, Gyeongsang National University",
     "roleKo": "공동 창립자 · 수리·물리 아카이빙",
     "roleEn": "Co-Founder · Mathematics & Physics",
     "bioKo": "수학적 구조와 물리 법칙의 엄밀한 유도 과정을 기록합니다.",
@@ -22,19 +22,6 @@
       "Classical Mechanics",
       "Mathematical Physics"
     ],
-    "affiliations": [],
-    "education": [
-      {
-        "institutionKo": "경상국립대학교",
-        "institutionEn": "Gyeongsang National University",
-        "programKo": "수학물리학부 학사과정",
-        "programEn": "Undergraduate Student, School of Mathematics and Physics",
-        "periodKo": "2026.03 – 재학 중",
-        "periodEn": "Mar 2026 – Present"
-      }
-    ],
-    "awards": [],
-    "links": [],
     "order": 1
   },
   {
@@ -51,35 +38,15 @@
     "bioKo": "사회·제도 분석과 스포츠 데이터 비평을 탐구합니다.",
     "bioEn": "Exploring institutional analysis and sports data critique.",
     "interestsKo": [
-      "정책학",
-      "한국정치",
-      "지방자치"
+      "공공정책",
+      "야구 분석",
+      "에세이"
     ],
     "interestsEn": [
       "Public Policy",
-      "Korean Politics",
-      "Local Governance"
+      "Baseball Analytics",
+      "Essays"
     ],
-    "affiliations": [],
-    "education": [
-      {
-        "institutionKo": "중앙대학교",
-        "institutionEn": "Chung-Ang University",
-        "programKo": "공공인재학부 학사과정",
-        "programEn": "Undergraduate Student, School of Public Service",
-        "periodKo": "2026.03 – 재학 중",
-        "periodEn": "Mar 2026 – Present"
-      }
-    ],
-    "awards": [
-      {
-        "date": "2025. 12"
-        "titleKo": "창원경일고등학교장상"
-        "titleEn": "Principal's Award, Changwon Gyeongil High School"
-        "issuerKo": "창원경일고등학교"
-        "issuerEn": "Changwon Gyeongil High School"
-    ],
-    "links": [],
     "order": 2
   },
   {
@@ -90,34 +57,21 @@
     "nameKo": "김태휘",
     "nameEn": "Taehwi Kim",
     "affiliationKo": "부산대학교 첨단융합학부",
-    "affiliationEn": "School of Trandisciplinary Engineering, Pusan National University",
+    "affiliationEn": "School of Advanced Convergence, Pusan National University",
     "roleKo": "공동 창립자 · 기술·전자 아카이빙",
     "roleEn": "Co-Founder · Technology & Electronics",
     "bioKo": "전자 시스템, 컴퓨팅 아키텍처와 공학적 구현을 기록합니다.",
     "bioEn": "Documenting electronic systems, computing architecture, and engineering.",
     "interestsKo": [
-      "인공지능",
-      "네트워크 과학",
-      "논리회로"
+      "전자공학",
+      "시스템 설계",
+      "융합기술"
     ],
     "interestsEn": [
-      "Artificial Intelligence",
-      "Network Science",
-      "Logic Circuits"
+      "Electronics",
+      "System Design",
+      "Convergence Tech"
     ],
-    "affiliations": [],
-    "education": [
-      {
-        "institutionKo": "부산대학교",
-        "institutionEn": "Pusan National University",
-        "programKo": "첨단융합학부 학사과정",
-        "programEn": "Undergraduate Student, School of Trandisciplinary Engineering",
-        "periodKo": "2026.03 – 재학 중",
-        "periodEn": "Mar 2026 – Present"
-      }
-    ],
-    "awards": [],
-    "links": [],
     "order": 3
   },
   {
@@ -143,10 +97,6 @@
       "Editorial Notes",
       "Archive"
     ],
-    "affiliations": [],
-    "education": [],
-    "awards": [],
-    "links": [],
     "order": 99
   }
 ]
