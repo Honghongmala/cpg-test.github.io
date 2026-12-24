@@ -49,6 +49,21 @@ const DATA_FETCH_TIMEOUT_MS = 2000;
 
 const root = document.documentElement;
 
+let uiReadyScheduled = false;
+function scheduleUiReady() {
+  if (uiReadyScheduled || root.dataset.uiReady === "1") return;
+  uiReadyScheduled = true;
+  if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.dataset.uiReady = "1";
+      });
+    });
+  } else {
+    root.dataset.uiReady = "1";
+  }
+}
+
 const store = {
   /** @type {any[]} */
   posts: DEFAULT_POSTS.map(normalizePost),
@@ -504,6 +519,7 @@ function renderApp() {
   document.title = pageTitle;
   renderNavigation(activeNav);
   updateStaticUI();
+  scheduleUiReady();
 
   if (playgroundSlug) {
     activeCleanup = mountPlaygroundIframe();
@@ -832,7 +848,11 @@ function bindEvents() {
   window.addEventListener(
     "load",
     () => {
-      if (isReady && parseRoute(currentRoute).path.startsWith("/posts/")) {
+      if (
+        isReady &&
+        parseRoute(currentRoute).path.startsWith("/posts/") &&
+        document.querySelector(".error-box")
+      ) {
         renderApp();
       }
     },
