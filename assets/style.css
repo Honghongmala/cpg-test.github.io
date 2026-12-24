@@ -52,6 +52,7 @@
 html {
   scroll-behavior: smooth;
   overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -123,6 +124,7 @@ button { font: inherit; cursor: pointer; }
   letter-spacing: 0.04em;
   font-size: 15.5px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand-mark {
@@ -161,6 +163,7 @@ button { font: inherit; cursor: pointer; }
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .tool-btn {
@@ -1623,6 +1626,27 @@ footer {
   }
 }
 
+/* 최근 발행글 하단 '글 더 보기' 하이퍼링크 */
+.recent-more-wrap {
+  margin-top: 22px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.recent-more-link {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.recent-more-link .more-arrow {
+  display: inline-block;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.recent-more-link:hover .more-arrow {
+  transform: translateX(4px);
+}
+
 /* 3) 주제별 탐색: 화면 진입 시 옆에서 촤라락 순차 등장 */
 .dir-grid.is-reveal-ready .dir-item {
   opacity: 0;
@@ -1648,6 +1672,7 @@ footer {
   .feature { grid-template-columns: 1fr; }
   .members-grid { grid-template-columns: 1fr; }
   .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recent-grid .recent-card:nth-child(n + 3) { display: none; }
   .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dir-item {
     border-right: 0;
@@ -1669,6 +1694,7 @@ footer {
   main { padding: 44px 0 68px; }
   .feature-content { padding: 26px 22px 30px; }
   .recent-grid { grid-template-columns: 1fr; }
+  .recent-grid .recent-card:nth-child(n + 2) { display: none; }
   .dir-grid { grid-template-columns: 1fr; }
   .dir-item {
     border-bottom: 1px solid var(--line);
@@ -1708,6 +1734,7 @@ footer {
   .recent-card,
   .recent-card-visual,
   .recent-read-more .read-more-arrow,
+  .recent-more-link .more-arrow,
   .recent-grid.is-reveal-ready .recent-card,
   .dir-grid.is-reveal-ready .dir-item {
     animation: none !important;
