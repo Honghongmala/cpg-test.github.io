@@ -175,6 +175,15 @@ button { font: inherit; cursor: pointer; }
 }
 
 .tool-btn:hover { border-color: var(--accent); }
+#searchBtn {
+  font-size: 17px;
+  line-height: 1;
+  height: 34px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 #themeBtn.theme-switch {
   position: relative;
   width: 56px;
@@ -1257,7 +1266,9 @@ main {
   gap: 16px;
   max-width: 600px;
 }
-
+#contactSection {
+  scroll-margin-top: 90px;
+}
 .contact-value {
   font-weight: 600;
   margin-top: 4px;
@@ -1323,7 +1334,7 @@ footer {
 .footer-links a:hover { color: var(--accent); }
 
 /* ============================================================================
-   홈 화면 리디자인: 메인 배너 슬라이드 · 최근 발행글 5카드 캐러셀 · 주제별 탐색 등장
+   홈 화면 리디자인: 메인 배너 슬라이드 · 최근 발행글 3카드 그리드 · 주제별 탐색 등장
    ============================================================================ */
 
 /* 1) 메인 배너 슬라이드 & 반투명 검은 판 & 텍스트 아래→위 애니메이션 */
@@ -1461,117 +1472,17 @@ footer {
   transform: translateY(-1px);
 }
 
-/* 2) 최근 발행글 5개 카드 가로 캐러셀 (호버 확대 · 페이드/진행률 바 · 스포트라이트 · 순차 등장) */
-.recent-head-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.carousel-nav-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.carousel-nav-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  transition: border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
-}
-
-.carousel-nav-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.carousel-nav-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* 카드 크기는 유지하면서 표시 영역만 좌우 14px 확장해 첫 카드 잘림 방지 */
-.recent-carousel-wrap {
-  position: relative;
-  margin-inline: -14px;
-}
-
-.recent-carousel-wrap::before,
-.recent-carousel-wrap::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 24px;
-  width: 52px;
-  pointer-events: none;
-  z-index: 4;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.recent-carousel-wrap::before {
-  left: 0;
-  background: linear-gradient(to right, var(--bg) 0%, transparent 100%);
-}
-
-.recent-carousel-wrap::after {
-  right: 0;
-  background: linear-gradient(to left, var(--bg) 0%, transparent 100%);
-}
-
-.recent-carousel-wrap.has-left-fade::before,
-.recent-carousel-wrap.has-right-fade::after {
-  opacity: 1;
-}
-
-.recent-track {
-  display: flex;
+/* 2) 최근 발행글 3개 카드 그리드 (호버 확대 · 스포트라이트 · 순차 등장) */
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 14px;
-  scroll-behavior: smooth;
-  padding: 14px 14px 20px;
-  scrollbar-width: none;
-}
-
-.recent-track::-webkit-scrollbar {
-  display: none;
-}
-
-/* 하단 진행률 바 (본문 폭과 정렬) */
-.recent-progress-track {
-  margin: 4px 14px 0;
-  height: 3px;
-  background: var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.recent-progress-fill {
-  height: 100%;
-  width: 40%;
-  background: var(--accent);
-  border-radius: 999px;
-  transition: width 0.22s ease-out;
 }
 
 /* 카드 기본 & 호버 확대 이펙트 */
 .recent-card {
   position: relative;
   z-index: 1;
-  flex: 0 0 calc((100% - 40px) / 3);
-  min-width: 280px;
-  scroll-snap-align: start;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1680,12 +1591,12 @@ footer {
 }
 
 /* 스크롤 진입 시 아래→위 순차 등장 */
-.recent-track.is-reveal-ready .recent-card {
+.recent-grid.is-reveal-ready .recent-card {
   opacity: 0;
   transform: translateY(26px);
 }
 
-.recent-track.is-reveal-ready.is-visible .recent-card {
+.recent-grid.is-reveal-ready.is-visible .recent-card {
   opacity: 1;
   transform: translateY(0);
   transition:
@@ -1694,7 +1605,7 @@ footer {
   transition-delay: calc(var(--card-index, 0) * 85ms);
 }
 
-.recent-track.is-reveal-ready.is-reveal-done .recent-card {
+.recent-grid.is-reveal-ready.is-reveal-done .recent-card {
   transition:
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.24s ease,
@@ -1706,7 +1617,7 @@ footer {
 
 /* 호버 시 주변 카드 살짝 흐려짐 (Spotlight Focus — 데스크톱 포인터 전용) */
 @media (hover: hover) and (pointer: fine) {
-  .recent-track.is-reveal-done:has(.recent-card:hover) .recent-card:not(:hover) {
+  .recent-grid.is-reveal-done:has(.recent-card:hover) .recent-card:not(:hover) {
     opacity: 0.68;
     filter: saturate(0.84);
   }
@@ -1736,7 +1647,7 @@ footer {
 @media (max-width: 960px) {
   .feature { grid-template-columns: 1fr; }
   .members-grid { grid-template-columns: 1fr; }
-  .recent-card { flex: 0 0 calc((100% - 20px) / 2); }
+  .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dir-item {
     border-right: 0;
@@ -1757,24 +1668,7 @@ footer {
   }
   main { padding: 44px 0 68px; }
   .feature-content { padding: 26px 22px 30px; }
-  .recent-carousel-wrap {
-    margin-inline: -12px;
-  }
-  .recent-track {
-    padding: 12px 12px 18px;
-    scroll-padding-inline: 12px;
-  }
-  .recent-progress-track {
-    margin: 4px 12px 0;
-  }
-  .recent-card {
-    flex: 0 0 84%;
-    min-width: 250px;
-  }
-  .recent-carousel-wrap::before,
-  .recent-carousel-wrap::after {
-    width: 28px;
-  }
+  .recent-grid { grid-template-columns: 1fr; }
   .dir-grid { grid-template-columns: 1fr; }
   .dir-item {
     border-bottom: 1px solid var(--line);
@@ -1814,7 +1708,7 @@ footer {
   .recent-card,
   .recent-card-visual,
   .recent-read-more .read-more-arrow,
-  .recent-track.is-reveal-ready .recent-card,
+  .recent-grid.is-reveal-ready .recent-card,
   .dir-grid.is-reveal-ready .dir-item {
     animation: none !important;
     transition: none !important;
