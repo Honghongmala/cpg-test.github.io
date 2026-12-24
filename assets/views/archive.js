@@ -9,10 +9,11 @@ import {
   createEmptyBox,
   createErrorBox,
   formatProgressStatus,
+  formatJournalType,
 } from "../components.js";
 
 /**
- * 관심 분야 페이지 (#/fields)
+ * 관심 분야 페이지 (#/fields) — 일반 글(postType === "general")만 표시
  * @param {any} ctx
  * @param {string} selectedField
  */
@@ -22,19 +23,20 @@ export function renderFieldsView({ lang, posts, categories, categoryMap, memberM
     .filter((c) => c.visible !== false)
     .slice()
     .sort((a, b) => a.order - b.order);
-  const filtered = active === "all" ? posts : posts.filter((p) => p.categoryId === active);
+  const generalPosts = posts.filter((p) => (p.postType || "general") === "general");
+  const filtered = active === "all" ? generalPosts : generalPosts.filter((p) => p.categoryId === active);
 
   const filterBar = el("div", { className: "filter-bar" }, [
     el("a", {
       className: active === "all" ? "filter-btn active" : "filter-btn",
       href: "#/fields",
-      text: "All",
+      text: t(lang, "fields.all"),
     }),
     ...visibleCats.map((cat) =>
       el("a", {
         className: active === cat.id ? "filter-btn active" : "filter-btn",
         href: `#/fields?field=${encodeURIComponent(cat.id)}`,
-        text: pickLocalized(cat, "name", "en"),
+        text: pickLocalized(cat, "name", lang),
       })
     ),
   ]);
@@ -62,14 +64,14 @@ export function renderFieldsView({ lang, posts, categories, categoryMap, memberM
 }
 
 /**
- * 기술 저널 페이지 (#/journal)
+ * 기술 저널 페이지 (#/journal) — postType === "journal" 글 표시
  * @param {any} ctx
  * @param {string} selectedType
  */
 export function renderJournalView({ lang, posts, categoryMap, memberMap }, selectedType) {
   const active = selectedType || "all";
-  const techPosts = posts.filter((p) => p.categoryId === "technology");
-  const filtered = active === "all" ? techPosts : techPosts.filter((p) => p.journalType === active);
+  const journalPosts = posts.filter((p) => p.postType === "journal" || Boolean(p.journalType));
+  const filtered = active === "all" ? journalPosts : journalPosts.filter((p) => p.journalType === active);
   const types = ["all", "News", "Analysis", "Review", "Insight"];
 
   const frag = document.createDocumentFragment();
@@ -80,7 +82,7 @@ export function renderJournalView({ lang, posts, categoryMap, memberMap }, selec
           el("div", { className: "eyebrow", text: "CPG Technology Journal" }),
           el("h1", { className: "page-h1", text: t(lang, "journal.title") }),
         ]),
-        el("span", { className: "section-note", text: "Semiconductors · Displays · Mobile · Computing · AI" }),
+        el("span", { className: "section-note", text: t(lang, "journal.note") }),
       ]),
       el(
         "div",
@@ -89,7 +91,7 @@ export function renderJournalView({ lang, posts, categoryMap, memberMap }, selec
           el("a", {
             className: active === tp ? "filter-btn active" : "filter-btn",
             href: tp === "all" ? "#/journal" : `#/journal?type=${encodeURIComponent(tp)}`,
-            text: tp === "all" ? "All Types" : tp,
+            text: tp === "all" ? t(lang, "journal.all") : formatJournalType(tp, lang),
           })
         )
       ),
@@ -106,7 +108,7 @@ export function renderJournalView({ lang, posts, categoryMap, memberMap }, selec
 }
 
 /**
- * 발행 아카이브 페이지 (#/publications)
+ * 발행 아카이브 페이지 (#/publications) — 일반 글·기술 저널·프로젝트·야구 전체 포함
  * @param {any} ctx
  * @param {string} selectedPubType
  * @param {string} selectedAuthor
@@ -174,11 +176,11 @@ export function renderPublicationsView(
 }
 
 /**
- * 야구 섹션 페이지 (#/baseball)
+ * 야구 섹션 페이지 (#/baseball) — postType === "baseball" 글 표시
  * @param {any} ctx
  */
 export function renderBaseballView({ lang, posts, categoryMap, memberMap }) {
-  const baseballPosts = posts.filter((p) => p.categoryId === "baseball");
+  const baseballPosts = posts.filter((p) => p.postType === "baseball" || p.categoryId === "baseball");
   const frag = document.createDocumentFragment();
   frag.appendChild(
     el("main", { className: "wrap" }, [
@@ -310,6 +312,8 @@ export function renderArticleView({ lang, posts, categoryMap, memberMap }, slug)
     ]);
   }
 
+  const progressLabel = formatProgressStatus(post.progressStatus, lang);
+
   frag.appendChild(
     el("main", { className: "wrap" }, [
       el("article", { className: "reader" }, [
@@ -320,7 +324,7 @@ export function renderArticleView({ lang, posts, categoryMap, memberMap }, slug)
           `${post.date} · `,
           createAuthorLinks(post.authorIds, memberMap, lang),
           " · 중부경 (CPG)",
-          post.progressStatus ? ` · ${formatProgressStatus(post.progressStatus, lang)}` : null,
+          progressLabel ? ` · ${progressLabel}` : null,
         ]),
         isFallbackKo
           ? el("div", { className: "untranslated-banner", role: "status", text: t(lang, "article.untranslated") })
