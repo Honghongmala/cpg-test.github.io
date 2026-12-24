@@ -12,13 +12,14 @@ const HERO_INTERVAL_MS = 5500;
 const RECENT_MAX_COUNT = 5;
 
 /**
- * 홈 화면 렌더링 (슬라이드 Hero + 최근 발행글 5개 카드 캐러셀 + 스크롤 등장 주제별 탐색)
+ * 홈 화면 렌더링 (슬라이드 Hero + 최근 발행글 5카드 캐러셀 + 스크롤 등장 주제별 탐색)
  * @param {any} ctx
  * @returns {DocumentFragment}
  */
 export function renderHomeView({ lang, posts, categories, categoryMap, memberMap }) {
   const frag = document.createDocumentFragment();
   const recentPosts = (posts || []).slice(0, RECENT_MAX_COUNT);
+  const supportsIO = typeof IntersectionObserver !== "undefined";
 
   // 1) 메인 배너 (3장 슬라이드 + 반투명 검은 판 + 아래→위 텍스트 애니메이션 + 화살표/일시정지)
   const slideLayers = HERO_SLIDES.map((slide, idx) => {
@@ -94,10 +95,12 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
     ])
   );
 
-  // 2) 최근 발행글 5개 카드 캐러셀
+  // 2) 최근 발행글 5개 카드 캐러셀 (호버 줌인·빛 스쳐감 + 스포트라이트 + 순차 등장 + 진행률 바)
   let recentSectionBody;
   if (recentPosts.length > 0) {
-    const cards = recentPosts.map((post) => {
+    const readMoreLabel = t(lang, "home.readMore").replace(/\s*↗\s*$/, "");
+
+    const cards = recentPosts.map((post, idx) => {
       const slug = post.slug || post.id;
       const badge = getPostBadge(post, categoryMap, lang, false);
       const hasSafeImage =
@@ -123,10 +126,16 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
         visual.style.backgroundImage = `url("${post.image.replace(/"/g, "%22")}")`;
       }
 
-      return el("article", { className: "recent-card" }, [
-        el("a", { className: "recent-card-visual-link", href: `#/posts/${encodeURIComponent(slug)}`, tabIndex: -1 }, [
-          visual,
-        ]),
+      const cardEl = el("article", { className: "recent-card" }, [
+        el(
+          "a",
+          {
+            className: "recent-card-visual-link",
+            href: `#/posts/${encodeURIComponent(slug)}`,
+            tabIndex: -1,
+          },
+          [visual]
+        ),
         el("div", { className: "recent-card-body" }, [
           el("div", {}, [
             el("div", { className: "tag", text: badge }),
@@ -142,17 +151,30 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
             ]),
             el("p", { text: pickLocalized(post, "summary", lang) }),
           ]),
-          el("a", {
-            className: "text-link",
-            href: `#/posts/${encodeURIComponent(slug)}`,
-            text: t(lang, "home.readMore"),
-          }),
+          el("a", { className: "text-link recent-read-more", href: `#/posts/${encodeURIComponent(slug)}` }, [
+            el("span", { text: readMoreLabel }),
+            el("span", { className: "read-more-arrow", "aria-hidden": "true", text: "↗" }),
+          ]),
         ]),
       ]);
+      cardEl.style.setProperty("--card-index", String(idx));
+      return cardEl;
     });
 
-    recentSectionBody = el("div", { className: "recent-carousel-wrap" }, [
-      el("div", { className: "recent-track", id: "recentPostsTrack" }, cards),
+    recentSectionBody = el("div", { className: "recent-carousel-wrap", id: "recentCarouselWrap" }, [
+      el(
+        "div",
+        {
+          className: supportsIO ? "recent-track is-reveal-ready" : "recent-track is-visible is-reveal-done",
+          id: "recentPostsTrack",
+        },
+        cards
+      ),
+      recentPosts.length > 1
+        ? el("div", { className: "recent-progress-track", "aria-hidden": "true" }, [
+            el("div", { className: "recent-progress-fill", id: "recentProgressFill" }),
+          ])
+        : null,
     ]);
   } else {
     recentSectionBody = createEmptyBox(t(lang, "home.empty"));
@@ -164,7 +186,6 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
     .slice()
     .sort((a, b) => a.order - b.order);
 
-  const supportsIO = typeof IntersectionObserver !== "undefined";
   const dirItems = visibleCategories.map((cat, idx) => {
     const item = el("a", { className: "dir-item", href: `#/fields?field=${encodeURIComponent(cat.id)}` }, [
       el("div", { className: "dir-num", text: cat.num }),
@@ -231,7 +252,7 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
 }
 
 /**
- * 홈 화면 인터랙션 마운트 (배너 슬라이드 · 카드 캐러셀 버튼 · 주제별 탐색 스크롤 등장)
+ * 홈 화면 인터랙션 마운트 (배너 슬라이드 · 카드 캐러셀/진행률/페이드/순차 등장 · 주제별 탐색 등장)
  * @returns {() => void} 페이지 이탈 시 정리(cleanup) 함수
  */
 export function mountHomeInteractions() {
@@ -331,15 +352,34 @@ export function mountHomeInteractions() {
     });
   }
 
-  // 2. 최근 발행글 5개 카드 가로 캐러셀 화살표 제어
+  // 2. 최근 발행글 캐러셀 (화살표 · 진행률 바 · 양끝 페이드 마스크 · 스크롤 순차 등장)
+  const carouselWrap = document.getElementById("recentCarouselWrap");
   const track = document.getElementById("recentPostsTrack");
+  const progressFill = document.getElementById("recentProgressFill");
   const recentPrev = /** @type {HTMLButtonElement | null} */ (document.getElementById("recentPrevBtn"));
   const recentNext = /** @type {HTMLButtonElement | null} */ (document.getElementById("recentNextBtn"));
-  if (track && recentPrev && recentNext) {
-    const syncButtons = () => {
+
+  if (track) {
+    const syncCarouselUI = () => {
       const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      recentPrev.disabled = track.scrollLeft <= 2;
-      recentNext.disabled = track.scrollLeft >= maxScroll - 2;
+      if (recentPrev) recentPrev.disabled = track.scrollLeft <= 2;
+      if (recentNext) recentNext.disabled = track.scrollLeft >= maxScroll - 2;
+
+      if (carouselWrap) {
+        carouselWrap.classList.toggle("has-left-fade", track.scrollLeft > 4);
+        carouselWrap.classList.toggle("has-right-fade", maxScroll > 4 && track.scrollLeft < maxScroll - 4);
+      }
+
+      if (progressFill) {
+        if (maxScroll <= 0) {
+          progressFill.style.width = "100%";
+        } else {
+          const visibleRatio = track.clientWidth / track.scrollWidth;
+          const scrollRatio = track.scrollLeft / maxScroll;
+          const pct = (visibleRatio + (1 - visibleRatio) * scrollRatio) * 100;
+          progressFill.style.width = `${Math.min(100, Math.max(12, pct)).toFixed(1)}%`;
+        }
+      }
     };
 
     const getStep = () => {
@@ -352,18 +392,52 @@ export function mountHomeInteractions() {
     const onPrevCards = () => track.scrollBy({ left: -getStep(), behavior: "smooth" });
     const onNextCards = () => track.scrollBy({ left: getStep(), behavior: "smooth" });
 
-    recentPrev.addEventListener("click", onPrevCards);
-    recentNext.addEventListener("click", onNextCards);
-    track.addEventListener("scroll", syncButtons, { passive: true });
-    window.addEventListener("resize", syncButtons, { passive: true });
-    syncButtons();
+    recentPrev?.addEventListener("click", onPrevCards);
+    recentNext?.addEventListener("click", onNextCards);
+    track.addEventListener("scroll", syncCarouselUI, { passive: true });
+    window.addEventListener("resize", syncCarouselUI, { passive: true });
+    syncCarouselUI();
 
     cleanups.push(() => {
-      recentPrev.removeEventListener("click", onPrevCards);
-      recentNext.removeEventListener("click", onNextCards);
-      track.removeEventListener("scroll", syncButtons);
-      window.removeEventListener("resize", syncButtons);
+      recentPrev?.removeEventListener("click", onPrevCards);
+      recentNext?.removeEventListener("click", onNextCards);
+      track.removeEventListener("scroll", syncCarouselUI);
+      window.removeEventListener("resize", syncCarouselUI);
     });
+
+    // 스크롤 진입 시 카드 순차 등장 후 호버 지연 제거
+    if (track.classList.contains("is-reveal-ready")) {
+      /** @type {number | null} */
+      let revealDoneTimer = null;
+      const triggerReveal = () => {
+        track.classList.add("is-visible");
+        revealDoneTimer = window.setTimeout(() => {
+          track.classList.add("is-reveal-done");
+        }, 850);
+      };
+
+      if (typeof IntersectionObserver !== "undefined") {
+        const recentObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                triggerReveal();
+                recentObserver.disconnect();
+                break;
+              }
+            }
+          },
+          { threshold: 0.12 }
+        );
+        recentObserver.observe(track);
+        cleanups.push(() => {
+          recentObserver.disconnect();
+          if (revealDoneTimer !== null) window.clearTimeout(revealDoneTimer);
+        });
+      } else {
+        triggerReveal();
+      }
+    }
   }
 
   // 3. 주제별 탐색 스크롤 진입 시 옆에서 촤라락 등장
