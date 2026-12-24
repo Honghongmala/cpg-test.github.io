@@ -1,6 +1,6 @@
 // @ts-check
 /**
-- 중부경(CPG) 한·영 다국어 사전 및 구/신 데이터 폴백 유틸리티
+ * 중부경(CPG) 한·영 다국어 사전 및 구/신 데이터 폴백 유틸리티
  */
 
 /** @typedef {"ko" | "en"} LangCode */
@@ -51,7 +51,7 @@ const DICT = Object.freeze({
     "members.title": "중부경 (CPG) 멤버 프로필",
     "members.note": "각 멤버를 클릭하면 상세 프로필과 기고 글 내역을 볼 수 있습니다.",
     "members.orgSection": "단체 명의 발행",
-    "members.viewProfile": "프로필 및 기고 글 보기 ↗",
+    "members.viewProfile": "약력 및 기고 글 보기 →",
     "members.notFound": "요청하신 멤버 정보를 찾을 수 없습니다",
     "members.returnList": "멤버 목록으로 돌아가기 ↗",
     "members.backList": "← 전체 멤버 목록으로",
@@ -168,7 +168,7 @@ const DICT = Object.freeze({
     "members.title": "ChungPuGyeong (CPG) Members",
     "members.note": "Select a member to view their profile and authored works.",
     "members.orgSection": "Collective Publishing Body",
-    "members.viewProfile": "View profile & articles ↗",
+    "members.viewProfile": "CV & Articles →",
     "members.notFound": "Member Profile Not Found",
     "members.returnList": "Return to Members ↗",
     "members.backList": "← Back to Members",
@@ -241,10 +241,10 @@ const DICT = Object.freeze({
 });
 
 /**
-- UI 문자열 조회
-- @param {LangCode} lang
-- @param {keyof typeof DICT["ko"]} key
-- @returns {string}
+ * UI 문자열 조회
+ * @param {LangCode} lang
+ * @param {keyof typeof DICT["ko"]} key
+ * @returns {string}
  */
 export function t(lang, key) {
   const table = DICT[lang] || DICT.ko;
@@ -252,11 +252,11 @@ export function t(lang, key) {
 }
 
 /**
-- 객체의 한·영 필드 조회 (flat `nameKo`/`nameEn` 및 nested `name: { ko, en }` 동시 지원)
-- @param {Record<string, any>} item
-- @param {string} baseKey
-- @param {LangCode} lang
-- @returns {string}
+ * 객체의 한·영 필드 조회 (flat `nameKo`/`nameEn` 및 nested `name: { ko, en }` 동시 지원)
+ * @param {Record<string, any>} item
+ * @param {string} baseKey
+ * @param {LangCode} lang
+ * @returns {string}
  */
 export function pickLocalized(item, baseKey, lang) {
   if (!item) return "";
@@ -277,11 +277,11 @@ export function pickLocalized(item, baseKey, lang) {
 }
 
 /**
-- 배열형 한·영 필드 조회
-- @param {Record<string, any>} item
-- @param {string} baseKey
-- @param {LangCode} lang
-- @returns {string[]}
+ * 배열형 한·영 필드 조회
+ * @param {Record<string, any>} item
+ * @param {string} baseKey
+ * @param {LangCode} lang
+ * @returns {string[]}
  */
 export function pickLocalizedArray(item, baseKey, lang) {
   if (!item) return [];
@@ -292,10 +292,10 @@ export function pickLocalizedArray(item, baseKey, lang) {
 }
 
 /**
-- 원고 본문 마크다운 및 영문 미번역 폴백 상태 조회
-- @param {Record<string, any>} post
-- @param {LangCode} lang
-- @returns {{ markdown: string, contentLang: LangCode, isFallbackKo: boolean }}
+ * 원고 본문 마크다운 및 영문 미번역 폴백 상태 조회
+ * @param {Record<string, any>} post
+ * @param {LangCode} lang
+ * @returns {{ markdown: string, contentLang: LangCode, isFallbackKo: boolean }}
  */
 export function pickPostBody(post, lang) {
   const nested = post?.body && typeof post.body === "object" ? post.body : null;
