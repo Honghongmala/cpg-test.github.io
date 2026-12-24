@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * 중부경(CPG) 한·영 다국어 사전 및 구/신 데이터 폴백 유틸리티
+- 중부경(CPG) 한·영 다국어 사전 및 구/신 데이터 폴백 유틸리티
  */
 
 /** @typedef {"ko" | "en"} LangCode */
@@ -12,6 +12,10 @@ const DICT = Object.freeze({
     "search.label": "사이트 전체 검색",
     "search.placeholder": "제목, 작성자, 본문, 요약, 분야, 키워드로 검색합니다…",
     "search.empty": "일치하는 검색 결과가 없습니다.",
+    "search.btnLabel": "검색",
+    "search.btnTitle": "검색 (Ctrl+K)",
+    "lang.switchLabel": "영어로 전환",
+    "lang.switchTitle": "영어로 전환",
     "footer.members": "멤버",
     "footer.playground": "놀이터",
     "footer.archive": "아카이브",
@@ -123,6 +127,10 @@ const DICT = Object.freeze({
     "search.label": "Search all articles",
     "search.placeholder": "Search by title, author, body text, summary, field, or keyword…",
     "search.empty": "No matching results found.",
+    "search.btnLabel": "Search",
+    "search.btnTitle": "Search (Ctrl+K)",
+    "lang.switchLabel": "Switch to Korean",
+    "lang.switchTitle": "Switch to Korean",
     "footer.members": "Members",
     "footer.playground": "Playground",
     "footer.archive": "Archive",
@@ -138,7 +146,7 @@ const DICT = Object.freeze({
     "home.linkMembers": "Meet the 3 Members →",
     "home.linkPlayground": "Explore Playground →",
     "home.linkArchive": "Browse all publications →",
-    "home.featuredTitle": "Recent Publication",
+    "home.featuredTitle": "Recent Publications",
     "home.featuredNote": "Automatically updated upon new publication.",
     "home.readMore": "Read full article ↗",
     "home.empty": "No articles published yet.",
@@ -231,10 +239,10 @@ const DICT = Object.freeze({
 });
 
 /**
- * UI 문자열 조회
- * @param {LangCode} lang
- * @param {keyof typeof DICT["ko"]} key
- * @returns {string}
+- UI 문자열 조회
+- @param {LangCode} lang
+- @param {keyof typeof DICT["ko"]} key
+- @returns {string}
  */
 export function t(lang, key) {
   const table = DICT[lang] || DICT.ko;
@@ -242,11 +250,11 @@ export function t(lang, key) {
 }
 
 /**
- * 객체의 한·영 필드 조회 (flat `nameKo`/`nameEn` 및 nested `name: { ko, en }` 동시 지원)
- * @param {Record<string, any>} item
- * @param {string} baseKey
- * @param {LangCode} lang
- * @returns {string}
+- 객체의 한·영 필드 조회 (flat `nameKo`/`nameEn` 및 nested `name: { ko, en }` 동시 지원)
+- @param {Record<string, any>} item
+- @param {string} baseKey
+- @param {LangCode} lang
+- @returns {string}
  */
 export function pickLocalized(item, baseKey, lang) {
   if (!item) return "";
@@ -267,11 +275,11 @@ export function pickLocalized(item, baseKey, lang) {
 }
 
 /**
- * 배열형 한·영 필드 조회
- * @param {Record<string, any>} item
- * @param {string} baseKey
- * @param {LangCode} lang
- * @returns {string[]}
+- 배열형 한·영 필드 조회
+- @param {Record<string, any>} item
+- @param {string} baseKey
+- @param {LangCode} lang
+- @returns {string[]}
  */
 export function pickLocalizedArray(item, baseKey, lang) {
   if (!item) return [];
@@ -282,10 +290,10 @@ export function pickLocalizedArray(item, baseKey, lang) {
 }
 
 /**
- * 원고 본문 마크다운 및 영문 미번역 폴백 상태 조회
- * @param {Record<string, any>} post
- * @param {LangCode} lang
- * @returns {{ markdown: string, contentLang: LangCode, isFallbackKo: boolean }}
+- 원고 본문 마크다운 및 영문 미번역 폴백 상태 조회
+- @param {Record<string, any>} post
+- @param {LangCode} lang
+- @returns {{ markdown: string, contentLang: LangCode, isFallbackKo: boolean }}
  */
 export function pickPostBody(post, lang) {
   const nested = post?.body && typeof post.body === "object" ? post.body : null;
