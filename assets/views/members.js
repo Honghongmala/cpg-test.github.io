@@ -14,6 +14,22 @@ function buildMemberCard(member, lang, posts) {
   const tags = pickLocalizedArray(member, "interests", lang);
   const href = `#/members/${encodeURIComponent(member.id)}`;
 
+  const primaryAffiliation = pickLocalized(member, "affiliation", lang);
+  const currentAffiliations = Array.isArray(member.affiliations)
+    ? member.affiliations.filter((/** @type {any} */ item) => item && item.current === true)
+    : [];
+
+  // 대표 소속 + 현재 소속 1개까지는 카드에 표시, 2개 이상이면 대표 소속만 표시
+  const secondaryAffiliation =
+    currentAffiliations.length === 1
+      ? [
+          pickLocalized(currentAffiliations[0], "org", lang),
+          pickLocalized(currentAffiliations[0], "position", lang),
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+
   return el("article", { className: "member-card" }, [
     el("div", {}, [
       el("div", { className: "member-card-top" }, [
@@ -22,7 +38,10 @@ function buildMemberCard(member, lang, posts) {
       ]),
       el("div", { className: "tag", text: pickLocalized(member, "role", lang) }),
       el("h2", {}, [el("a", { href, text: pickLocalized(member, "name", lang) })]),
-      el("div", { className: "member-affiliation", text: pickLocalized(member, "affiliation", lang) }),
+      el("div", { className: "member-affiliation", text: primaryAffiliation }),
+      secondaryAffiliation
+        ? el("div", { className: "member-affiliation-sub", text: secondaryAffiliation })
+        : null,
       el("p", { className: "member-bio", text: pickLocalized(member, "bio", lang) }),
     ]),
     el("div", {}, [
@@ -31,7 +50,11 @@ function buildMemberCard(member, lang, posts) {
         { className: "member-tags" },
         tags.map((tag) => el("span", { className: "member-tag", text: tag }))
       ),
-      el("a", { className: "text-link", href, text: t(lang, "members.viewProfile") }),
+      el("a", {
+        className: "text-link",
+        href,
+        text: lang === "ko" ? "약력 및 기고 글 보기 →" : "CV & Articles →",
+      }),
     ]),
   ]);
 }
