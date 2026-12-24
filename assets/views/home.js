@@ -201,6 +201,8 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
     return item;
   });
 
+  const viewMoreLabel = t(lang, "home.viewMore").replace(/\s*→\s*$/, "");
+
   frag.appendChild(
     el("main", { className: "wrap" }, [
       el("section", { "aria-labelledby": "featured-heading" }, [
@@ -212,6 +214,16 @@ export function renderHomeView({ lang, posts, categories, categoryMap, memberMap
           el("span", { className: "section-note", text: t(lang, "home.featuredNote") }),
         ]),
         recentSectionBody,
+        ...(recentPosts.length > 0
+          ? [
+              el("div", { className: "recent-more-wrap" }, [
+                el("a", { className: "text-link recent-more-link", href: "#/publications" }, [
+                  el("span", { text: viewMoreLabel }),
+                  el("span", { className: "more-arrow", "aria-hidden": "true", text: "→" }),
+                ]),
+              ]),
+            ]
+          : []),
       ]),
       el("section", { className: "home-directory", "aria-labelledby": "fields-heading" }, [
         el("div", { className: "section-head" }, [
