@@ -1461,7 +1461,7 @@ footer {
   transform: translateY(-1px);
 }
 
-/* 2) 최근 발행글 5개 카드 가로 캐러셀 (1·3·4·5 효과 통합) */
+/* 2) 최근 발행글 5개 카드 가로 캐러셀 (호버 확대 · 페이드/진행률 바 · 스포트라이트 · 순차 등장) */
 .recent-head-right {
   display: flex;
   align-items: center;
@@ -1499,9 +1499,10 @@ footer {
   cursor: not-allowed;
 }
 
-/* 3번 효과: 양끝 페이드 그라데이션 마스크 */
+/* 카드 크기는 유지하면서 표시 영역만 좌우 14px 확장해 첫 카드 잘림 방지 */
 .recent-carousel-wrap {
   position: relative;
+  margin-inline: -14px;
 }
 
 .recent-carousel-wrap::before,
@@ -1509,10 +1510,10 @@ footer {
   content: "";
   position: absolute;
   top: 0;
-  bottom: 22px;
+  bottom: 24px;
   width: 52px;
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -1537,8 +1538,9 @@ footer {
   gap: 20px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 14px;
   scroll-behavior: smooth;
-  padding: 6px 2px 14px;
+  padding: 14px 14px 20px;
   scrollbar-width: none;
 }
 
@@ -1546,11 +1548,10 @@ footer {
   display: none;
 }
 
-/* 3번 효과: 하단 진행률 바 */
+/* 하단 진행률 바 (본문 폭과 정렬) */
 .recent-progress-track {
-  margin-top: 6px;
+  margin: 4px 14px 0;
   height: 3px;
-  width: 100%;
   background: var(--line);
   border-radius: 999px;
   overflow: hidden;
@@ -1564,9 +1565,10 @@ footer {
   transition: width 0.22s ease-out;
 }
 
-/* 카드 기본 & 1번 효과(호버 떠오름 · 테두리 광택 · 빛 스쳐감 · 이미지 줌인 · 화살표 이동) */
+/* 카드 기본 & 호버 확대 이펙트 */
 .recent-card {
   position: relative;
+  z-index: 1;
   flex: 0 0 calc((100% - 40px) / 3);
   min-width: 280px;
   scroll-snap-align: start;
@@ -1577,6 +1579,7 @@ footer {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow);
+  transform-origin: center center;
   transition:
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.24s ease,
@@ -1585,48 +1588,19 @@ footer {
     filter 0.26s ease;
 }
 
-/* 카드 표면을 대각선으로 스쳐 지나가는 은은한 빛 */
-.recent-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 28%,
-    rgba(255, 255, 255, 0.16) 48%,
-    transparent 68%
-  );
-  transform: translateX(-125%);
-  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-theme="dark"] .recent-card::after {
-  background: linear-gradient(
-    115deg,
-    transparent 28%,
-    rgba(142, 181, 244, 0.16) 48%,
-    transparent 68%
-  );
-}
-
-.recent-card:hover::after {
-  transform: translateX(125%);
-}
-
 .recent-card:hover {
-  transform: translateY(-5px);
+  z-index: 2;
+  transform: translateY(-4px) scale(1.028);
   border-color: var(--accent);
   box-shadow:
-    0 16px 36px rgba(20, 35, 60, 0.12),
-    0 0 0 1px rgba(36, 88, 166, 0.16);
+    0 16px 34px rgba(20, 35, 60, 0.13),
+    0 0 0 1px rgba(36, 88, 166, 0.18);
 }
 
 [data-theme="dark"] .recent-card:hover {
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(142, 181, 244, 0.28);
+    0 18px 38px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(142, 181, 244, 0.3);
 }
 
 .recent-card-visual-link {
@@ -1705,7 +1679,7 @@ footer {
   transform: translate(3px, -3px);
 }
 
-/* 5번 효과: 스크롤 진입 시 아래→위 순차 등장 */
+/* 스크롤 진입 시 아래→위 순차 등장 */
 .recent-track.is-reveal-ready .recent-card {
   opacity: 0;
   transform: translateY(26px);
@@ -1730,7 +1704,7 @@ footer {
   transition-delay: 0ms;
 }
 
-/* 4번 효과: 호버 시 주변 카드 살짝 흐려짐 (Spotlight Focus — 데스크톱 포인터 전용) */
+/* 호버 시 주변 카드 살짝 흐려짐 (Spotlight Focus — 데스크톱 포인터 전용) */
 @media (hover: hover) and (pointer: fine) {
   .recent-track.is-reveal-done:has(.recent-card:hover) .recent-card:not(:hover) {
     opacity: 0.68;
@@ -1783,6 +1757,16 @@ footer {
   }
   main { padding: 44px 0 68px; }
   .feature-content { padding: 26px 22px 30px; }
+  .recent-carousel-wrap {
+    margin-inline: -12px;
+  }
+  .recent-track {
+    padding: 12px 12px 18px;
+    scroll-padding-inline: 12px;
+  }
+  .recent-progress-track {
+    margin: 4px 12px 0;
+  }
   .recent-card {
     flex: 0 0 84%;
     min-width: 250px;
@@ -1828,7 +1812,6 @@ footer {
   .hero-anim,
   .hero-slide,
   .recent-card,
-  .recent-card::after,
   .recent-card-visual,
   .recent-read-more .read-more-arrow,
   .recent-track.is-reveal-ready .recent-card,
