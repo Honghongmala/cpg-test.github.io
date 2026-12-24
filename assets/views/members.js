@@ -3,9 +3,9 @@ import { t, pickLocalized, pickLocalizedArray } from "../i18n.js";
 import { el, createArticleRow, createEmptyBox } from "../components.js";
 
 /**
-- @param {any} member
-- @param {"ko" | "en"} lang
-- @param {any[]} posts
+ * @param {any} member
+ * @param {"ko" | "en"} lang
+ * @param {any[]} posts
  */
 function buildMemberCard(member, lang, posts) {
   const count = posts.filter((p) => Array.isArray(p.authorIds) && p.authorIds.includes(member.id)).length;
@@ -15,11 +15,16 @@ function buildMemberCard(member, lang, posts) {
   const href = `#/members/${encodeURIComponent(member.id)}`;
 
   const primaryAffiliation = pickLocalized(member, "affiliation", lang);
+  const normalizedPrimary = primaryAffiliation.trim().toLowerCase();
   const currentAffiliations = Array.isArray(member.affiliations)
-    ? member.affiliations.filter((/** @type {any} */ item) => item && item.current === true)
+    ? member.affiliations.filter((/** @type {any} */ item) => {
+        if (!item || item.current !== true) return false;
+        const orgText = pickLocalized(item, "org", lang).trim().toLowerCase();
+        return !(normalizedPrimary && orgText === normalizedPrimary);
+      })
     : [];
 
-  // 대표 소속 + 현재 소속 1개까지는 카드에 표시, 2개 이상이면 대표 소속만 표시
+  // 대표 소속 + 추가 현재 소속 1개까지는 카드에 표시, 2개 이상이면 대표 소속만 표시
   const secondaryAffiliation =
     currentAffiliations.length === 1
       ? [
@@ -50,21 +55,17 @@ function buildMemberCard(member, lang, posts) {
         { className: "member-tags" },
         tags.map((tag) => el("span", { className: "member-tag", text: tag }))
       ),
-      el("a", {
-        className: "text-link",
-        href,
-        text: lang === "ko" ? "약력 및 기고 글 보기 →" : "CV & Articles →",
-      }),
+      el("a", { className: "text-link", href, text: t(lang, "members.viewProfile") }),
     ]),
   ]);
 }
 
 /**
-- 상세 프로필 CV 섹션 공통 래퍼
-- @param {string} headingId
-- @param {string} eyebrow
-- @param {string} title
-- @param {HTMLElement[]} rows
+ * 상세 프로필 CV 섹션 공통 래퍼
+ * @param {string} headingId
+ * @param {string} eyebrow
+ * @param {string} title
+ * @param {HTMLElement[]} rows
  */
 function buildCvSection(headingId, eyebrow, title, rows) {
   return el("section", { className: "member-cv-section", "aria-labelledby": headingId }, [
@@ -79,9 +80,9 @@ function buildCvSection(headingId, eyebrow, title, rows) {
 }
 
 /**
-- 멤버 목록 렌더링 (개인 3열 그리드 + cpg-studio 단체 발행 주체 존재 시 하단 표시)
-- @param {any} ctx
-- @returns {DocumentFragment}
+ * 멤버 목록 렌더링 (개인 3열 그리드 + cpg-studio 단체 발행 주체 존재 시 하단 표시)
+ * @param {any} ctx
+ * @returns {DocumentFragment}
  */
 export function renderMembersView({ lang, members, posts }) {
   const frag = document.createDocumentFragment();
@@ -131,10 +132,10 @@ export function renderMembersView({ lang, members, posts }) {
 }
 
 /**
-- 멤버 상세 프로필, 약력 및 기고글 내역 (#/members/:id)
-- @param {any} ctx
-- @param {string} memberId
-- @returns {DocumentFragment}
+ * 멤버 상세 프로필, 약력 및 기고글 내역 (#/members/:id)
+ * @param {any} ctx
+ * @param {string} memberId
+ * @returns {DocumentFragment}
  */
 export function renderMemberDetailView({ lang, memberMap, categoryMap, posts }, memberId) {
   const frag = document.createDocumentFragment();
