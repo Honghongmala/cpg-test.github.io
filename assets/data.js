@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * 중부경(CPG) 기본 내장 데이터 및 구/신 스키마 정규화 모듈
- * - ./data/*.json 로드 실패 시 로컬 preview 폴백 데이터로 동작
+- 중부경(CPG) 기본 내장 데이터 및 구/신 스키마 정규화 모듈
+- - ./data/*.json 로드 실패 시 로컬 preview 폴백 데이터로 동작
  */
 
 export const NAV_ITEMS = Object.freeze([
@@ -360,9 +360,40 @@ Modeling each half-inning across the $3 \times 8 = 24$ discrete base-out configu
 const DEFAULT_CAT_NUM = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c.num]));
 
 /**
- * 카테고리 정규화 (data/categories.json 또는 기존 FIELDS_META 호환)
- * @param {any} raw
- * @param {number} idx
+- 한·영 텍스트 안전 추출 (flat `keyKo`/`keyEn`, nested `{ ko, en }`, 단일 문자열 지원)
+- @param {any} raw
+- @param {string} baseKey
+- @returns {{ ko: string, en: string }}
+ */
+function normalizeBiText(raw, baseKey) {
+  const nested = raw?.[baseKey];
+  const fallbackStr = typeof nested === "string" ? nested.trim() : "";
+  const flatKo = typeof raw?.[`${baseKey}Ko`] === "string" ? raw[`${baseKey}Ko`].trim() : "";
+  const flatEn = typeof raw?.[`${baseKey}En`] === "string" ? raw[`${baseKey}En`].trim() : "";
+  const nestedKo =
+    nested && typeof nested === "object" && typeof nested.ko === "string" ? nested.ko.trim() : "";
+  const nestedEn =
+    nested && typeof nested === "object" && typeof nested.en === "string" ? nested.en.trim() : "";
+  const ko = flatKo || nestedKo || fallbackStr;
+  const en = flatEn || nestedEn || ko;
+  return { ko, en };
+}
+
+/**
+- 외부 링크 URL 안전성 검사 (http/https/mailto만 허용)
+- @param {any} value
+- @returns {string}
+ */
+function normalizeSafeUrl(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  return /^(https?:\/\/|mailto:)/i.test(trimmed) ? trimmed : "";
+}
+
+/**
+- 카테고리 정규화 (data/categories.json 또는 기존 FIELDS_META 호환)
+- @param {any} raw
+- @param {number} idx
  */
 export function normalizeCategory(raw, idx) {
   const id = String(raw?.id || "").trim();
@@ -380,9 +411,9 @@ export function normalizeCategory(raw, idx) {
 }
 
 /**
- * 멤버 정규화 (data/members.json 또는 기존 MEMBERS 호환)
- * @param {any} raw
- * @param {number} idx
+- 멤버 정규화 (data/members.json 또는 기존 MEMBERS 호환 + 상세 약력 필드 지원)
+- @param {any} raw
+- @param {number} idx
  */
 export function normalizeMember(raw, idx) {
   const id = String(raw?.id || `member-${idx + 1}`).trim();
@@ -392,6 +423,79 @@ export function normalizeMember(raw, idx) {
     ? raw.fields
     : [];
   const interestsEn = Array.isArray(raw?.interestsEn) ? raw.interestsEn : interestsKo;
+
+  const affiliations = Array.isArray(raw?.affiliations)
+    ? raw.affiliations
+        .filter((/** @type {any} */ item) => item && typeof item === "object")
+        .map((/** @type {any} */ item) => {
+          const org = normalizeBiText(item, "org");
+          const position = normalizeBiText(item, "position");
+          const period = normalizeBiText(item, "period");
+          return {
+            orgKo: org.ko,
+            orgEn: org.en,
+            positionKo: position.ko,
+            positionEn: position.en,
+            periodKo: period.ko,
+            periodEn: period.en,
+            current: item.current === true,
+          };
+        })
+        .filter(
+          (/** @type {any} */ item) =>
+            item.orgKo || item.orgEn || item.positionKo || item.positionEn
+        )
+    : [];
+
+  const education = Array.isArray(raw?.education)
+    ? raw.education
+        .filter((/** @type {any} */ item) => item && typeof item === "object")
+        .map((/** @type {any} */ item) => {
+          const institution = normalizeBiText(item, "institution");
+          const program = normalizeBiText(item, "program");
+          const period = normalizeBiText(item, "period");
+          return {
+            institutionKo: institution.ko,
+            institutionEn: institution.en,
+            programKo: program.ko,
+            programEn: program.en,
+            periodKo: period.ko,
+            periodEn: period.en,
+          };
+        })
+        .filter(
+          (/** @type {any} */ item) =>
+            item.institutionKo || item.institutionEn || item.programKo || item.programEn
+        )
+    : [];
+
+  const awards = Array.isArray(raw?.awards)
+    ? raw.awards
+        .filter((/** @type {any} */ item) => item && typeof item === "object")
+        .map((/** @type {any} */ item) => {
+          const title = normalizeBiText(item, "title");
+          const issuer = normalizeBiText(item, "issuer");
+          return {
+            date: typeof item.date === "string" ? item.date.trim() : "",
+            titleKo: title.ko,
+            titleEn: title.en,
+            issuerKo: issuer.ko,
+            issuerEn: issuer.en,
+          };
+        })
+        .filter((/** @type {any} */ item) => item.titleKo || item.titleEn)
+    : [];
+
+  const links = Array.isArray(raw?.links)
+    ? raw.links
+        .filter((/** @type {any} */ item) => item && typeof item === "object")
+        .map((/** @type {any} */ item) => ({
+          label: typeof item.label === "string" ? item.label.trim() : "",
+          url: normalizeSafeUrl(item.url),
+        }))
+        .filter((/** @type {any} */ item) => item.url.length > 0 && item.label.length > 0)
+    : [];
+
   return {
     id,
     order: Number.isFinite(raw?.order) ? Number(raw.order) : idx + 1,
@@ -409,12 +513,16 @@ export function normalizeMember(raw, idx) {
     interestsKo,
     interestsEn,
     email: typeof raw?.email === "string" ? raw.email : "",
+    affiliations,
+    education,
+    awards,
+    links,
   };
 }
 
 /**
- * 게시글 정규화 (data/published-posts.json 또는 기존 DEFAULT_POSTS 호환)
- * @param {any} raw
+- 게시글 정규화 (data/published-posts.json 또는 기존 DEFAULT_POSTS 호환)
+- @param {any} raw
  */
 export function normalizePost(raw) {
   const id = String(raw?.id || raw?.slug || "").trim();
