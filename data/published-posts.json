@@ -1,5 +1,36 @@
 [
   {
+    "id": "2026-12-24-001-alwbvt",
+    "status": "published",
+    "progressStatus": "done",
+    "postType": "general",
+    "journalType": null,
+    "projectStatus": null,
+    "featured": true,
+    "date": "2026-12-24",
+    "categoryId": "stories",
+    "authorIds": [
+      "member-pjs"
+    ],
+    "tags": [
+      "사회과학",
+      "정치학",
+      "행정학",
+      "정책학"
+    ],
+    "titleKo": "중앙대학교 서울캠퍼스 26학번 박준수 입니다.",
+    "titleEn": "",
+    "summaryKo": "첫 게시글(테스트용)",
+    "summaryEn": "",
+    "bodyMdKo": "중앙대학교 서울캠퍼스 사회과학대학 공공인재학부 26학번 박준수 입니다.\n\n다가올 2027년에도 행복한 일만 가득하길 기원합니다.\n\n고맙습니다.\n\n<br>\n",
+    "bodyMdEn": "",
+    "bodyUpdatedAtKo": "2026-12-24T14:40:34.501Z",
+    "bodyUpdatedAtEn": null,
+    "references": [],
+    "bodyPlainKo": "중앙대학교 서울캠퍼스 사회과학대학 공공인재학부 26학번 박준수 입니다. 다가올 2027년에도 행복한 일만 가득하길 기원합니다. 고맙습니다.",
+    "bodyPlainEn": ""
+  },
+  {
     "id": "2026-12-23-001-yi2sfg",
     "status": "published",
     "progressStatus": "in_progress",
