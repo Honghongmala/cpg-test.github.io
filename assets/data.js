@@ -6,6 +6,7 @@
 
 export const NAV_ITEMS = Object.freeze([
   { id: "home", href: "#/", ko: "홈", en: "Home" },
+  { id: "about", href: "#/about", ko: "소개", en: "About" },
   { id: "members", href: "#/members", ko: "멤버", en: "Members" },
   { id: "fields", href: "#/fields", ko: "관심 분야", en: "Fields" },
   { id: "journal", href: "#/journal", ko: "기술 저널", en: "Technology Journal" },
@@ -13,7 +14,6 @@ export const NAV_ITEMS = Object.freeze([
   { id: "publications", href: "#/publications", ko: "아카이브", en: "Archive" },
   { id: "baseball", href: "#/baseball", ko: "야구", en: "Baseball" },
   { id: "playground", href: "#/playground", ko: "놀이터", en: "Playground" },
-  { id: "about", href: "#/about", ko: "단체 소개", en: "About" },
 ]);
 
 export const DEFAULT_CATEGORIES = [
