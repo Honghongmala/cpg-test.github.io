@@ -149,13 +149,13 @@ export const PLAYGROUND_APPS = [
   // ← 여기에 새 항목 추가
   {
     slug: "my-app",
-    url: "./assets/playground/my-app.html",
+    url: "./assets/playground/cpu_gpu_comparison.html",
     date: "2026-12-25",
     authorIds: ["member-hyk"], // 실제 ID (member-hyk, member-pjs, member-kth 등)
     category: "Interactive Tool",
     swatches: [],
-    titleKo: "CPU 및 칩셋 성능 비교",
-    titleEn: "CPU and Chipset spec comparison",
+    titleKo: "각종 칩 성능 비교",
+    titleEn: "Various Chips Specifications Comparison",
     summaryKo: "준비 중 입니다.",
     summaryEn: "Comming soon",
   },
