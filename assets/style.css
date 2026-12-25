@@ -842,6 +842,7 @@ main {
   font-size: 14px;
   line-height: 1.72;
   margin: 0 0 18px;
+  max-width: 680px;
 }
 
 .playground-actions {
