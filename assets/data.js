@@ -143,8 +143,8 @@ export const PLAYGROUND_APPS = [
     swatches: [],
     titleKo: "대학 · 기관 UI 엠블럼 배너 제작기",
     titleEn: "University & Institution UI Emblem Banner Generator",
-    summaryKo: "설명...",
-    summaryEn: "Description...",
+    summaryKo: "제목은 거창한데 그냥 나무위키에서 서성한 이런거 대학군 검색하면 사진 나오는거 있제? 그런거 만드는겨 ㅋ",
+    summaryEn: "The title sounds grand, but it’s really just like those charts you see on Namuwiki—you know, the ones that group universities together like the Seo-Seong-Han cluster? Yeah, I’m just making something like that. lol",
   },
   // ← 여기에 새 항목 추가
   {
@@ -154,10 +154,10 @@ export const PLAYGROUND_APPS = [
     authorIds: ["member-hyk"], // 실제 ID (member-hyk, member-pjs, member-kth 등)
     category: "Interactive Tool",
     swatches: [],
-    titleKo: "새 놀이터 앱 제목",
-    titleEn: "New Playground App Title",
-    summaryKo: "간단한 한국어 설명",
-    summaryEn: "Short English description",
+    titleKo: "CPU 및 칩셋 성능 비교",
+    titleEn: "CPU and Chipset spec comparison",
+    summaryKo: "준비 중 입니다.",
+    summaryEn: "Comming soon",
   },
 ];
 export const PROJECTS = [
