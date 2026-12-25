@@ -73,11 +73,12 @@
     ],
     "awards": [
       {
-        "date": "2025. 12"
-        "titleKo": "창원경일고등학교장상"
-        "titleEn": "Principal's Award, Changwon Gyeongil High School"
-        "issuerKo": "창원경일고등학교"
+        "date": "2025. 12",
+        "titleKo": "창원경일고등학교장상",
+        "titleEn": "Principal's Award, Changwon Gyeongil High School",
+        "issuerKo": "창원경일고등학교",
         "issuerEn": "Changwon Gyeongil High School"
+      }
     ],
     "links": [],
     "order": 2
@@ -90,7 +91,7 @@
     "nameKo": "김태휘",
     "nameEn": "Taehwi Kim",
     "affiliationKo": "부산대학교 첨단융합학부",
-    "affiliationEn": "School of Trandisciplinary Engineering, Pusan National University",
+    "affiliationEn": "School of Transdisciplinary Engineering, Pusan National University",
     "roleKo": "공동 창립자 · 기술·전자 아카이빙",
     "roleEn": "Co-Founder · Technology & Electronics",
     "bioKo": "전자 시스템, 컴퓨팅 아키텍처와 공학적 구현을 기록합니다.",
@@ -111,7 +112,7 @@
         "institutionKo": "부산대학교",
         "institutionEn": "Pusan National University",
         "programKo": "첨단융합학부 학사과정",
-        "programEn": "Undergraduate Student, School of Trandisciplinary Engineering",
+        "programEn": "Undergraduate Student, School of Transdisciplinary Engineering",
         "periodKo": "2026.03 – 재학 중",
         "periodEn": "Mar 2026 – Present"
       }
