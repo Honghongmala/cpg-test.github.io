@@ -2,13 +2,13 @@
   {
     "id": "2027-01-01-001-b9he2r",
     "status": "published",
-    "progressStatus": "in_progress",
+    "progressStatus": "done",
     "postType": "general",
     "journalType": null,
     "projectStatus": null,
     "featured": true,
     "date": "2027-01-01",
-    "categoryId": "natural-science",
+    "categoryId": "stories",
     "authorIds": [
       "member-pjs"
     ],
